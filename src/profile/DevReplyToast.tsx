@@ -1,9 +1,10 @@
 /**
  * Баннер «Ответ разработчика» сверху любой вкладки — как на сайте (components/DevReplyToast.tsx): спрашивает
  * сервер (GET /user/messages/unread — из памяти, базу не будит) при запуске, при возврате в приложение и когда
- * пришёл push «dev-reply». Один ответ — один показ (REPLY_BANNER_KEY), через 12 с уходит сам; нажатие — в переписку.
+ * пришёл push «dev-reply». 20 ноя 2026 (владелец: «некоторые слишком долго не смотрят»): не «один раз навсегда», а напоминает,
+ * пока ответ не открыли, — при каждом запуске и при возврате не чаще раза в 10 минут (свежий push — сразу); через 20 с уходит
+ * сам; нажатие — в переписку. Рядом точка на вкладке «Кабинет» (DevReplyDot).
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
@@ -11,37 +12,39 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTokens } from '../schedule/tokens';
 import { Txt } from '../schedule/ui';
-import { REPLY_BANNER_KEY, myDeviceId, onDevReply, unreadInfo } from '../devMessages';
+import { myDeviceId, onDevReply, unreadInfo } from '../devMessages';
 
-const SHOW_MS = 12_000;
+const SHOW_MS = 20_000;
+const REMIND_EVERY_MS = 10 * 60_000;
+// когда баннер показывали в последний раз (память процесса: новый запуск приложения — снова показываем)
+let lastShownAt = 0;
 
 export default function DevReplyToast() {
   const k = useTokens();
   const insets = useSafeAreaInsets();
   const path = usePathname();
-  const [reply, setReply] = useState<{ key: string; text: string; n: number } | null>(null);
+  const [reply, setReply] = useState<{ text: string; n: number } | null>(null);
   const onScreen = path === '/messages';
 
-  const check = useCallback(async () => {
+  const check = useCallback(async (fresh = false) => {
+    if (!fresh && lastShownAt && Date.now() - lastShownAt < REMIND_EVERY_MS) return;
     const dev = await myDeviceId();
     if (!dev) return;
     const info = await unreadInfo(dev);
     if (!info.unread || !info.text || info.id == null) return;
-    const key = `${info.id}:${info.text.slice(0, 40)}`;
-    const shown = await AsyncStorage.getItem(REPLY_BANNER_KEY).catch(() => null);
-    if (shown !== key) setReply({ key, text: info.text, n: info.unread });
+    lastShownAt = Date.now();
+    setReply({ text: info.text, n: info.unread });
   }, []);
 
   useEffect(() => {
     void check();
     const sub = AppState.addEventListener('change', s => { if (s === 'active') void check(); });
-    const off = onDevReply(() => void check());
+    const off = onDevReply(() => void check(true));
     return () => { sub.remove(); off(); };
   }, [check]);
 
   const close = useCallback(() => {
     if (!reply) return;
-    AsyncStorage.setItem(REPLY_BANNER_KEY, reply.key).catch(() => null);
     setReply(null);
   }, [reply]);
 

@@ -40,6 +40,7 @@ import { refreshPrizes } from '../src/prizes/prizes';
 import StreakHint from '../src/streak/StreakHint';
 import AchToast from '../src/streak/AchToast';
 import DevReplyToast from '../src/profile/DevReplyToast';
+import DevReplyDot from '../src/profile/DevReplyDot';
 import NamesReminder from '../src/names/NamesReminder';
 import { emitDevReply } from '../src/devMessages';
 import { useAppearance } from '../src/appearance';
@@ -421,7 +422,7 @@ function AppTabs() {
             // Своя шапка со статусом связи и колокольчиком («Табло»)
             headerShown: false,
             // огонёк серии — число с пламенем на «Кабинете» (вариант В, владелец 8 ноя 2026)
-            tabBarIcon: (p) => <View>{tabIcon('person-outline', lit('/profile'), C.primaryText)(p)}<StreakTabBadge /></View>,
+            tabBarIcon: (p) => <View>{tabIcon('person-outline', lit('/profile'), C.primaryText)(p)}<StreakTabBadge /><DevReplyDot /></View>,
           }}
         />
         <Tabs.Screen name="onboarding" options={{ href: null, headerShown: false }} />

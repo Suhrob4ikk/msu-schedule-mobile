@@ -65,9 +65,6 @@ export const unreadInfo = (device: string) =>
 export const markRepliesSeen = (device: string) =>
   call<{ ok: boolean }>('/user/messages/seen', post({ device_id: device })).catch(() => null);
 
-/** Ответ, баннер о котором уже показан или закрыт, — «id:начало текста» (как на сайте). */
-export const REPLY_BANNER_KEY = 'dev_reply_banner';
-
 /** «Ждёт ответа» — под последним своим сообщением, если после него разработчик ещё не писал.
  *  Анонимные — своя переписка: ответ на вопрос с именем не отвечает анонимному. */
 export function waiting(list: DevMessage[], i: number): boolean {
