@@ -40,9 +40,8 @@ export function StatusPill({ s, k }: { s: LinkState; k: Tokens }) {
       accessibilityLabel={`Связь: ${s.text}`}
       style={{
         flexDirection: 'row', alignItems: 'center', columnGap: 6,
-        backgroundColor: offline ? k.statusOfflineBg : k.surface,
-        borderRadius: RADIUS.pill, paddingHorizontal: 10, paddingVertical: 5,
-        borderWidth: offline ? 0 : 1, borderColor: k.border,
+        backgroundColor: offline ? k.statusOfflineBg : 'transparent',
+        borderRadius: RADIUS.pill, paddingHorizontal: offline ? 10 : 6, paddingVertical: 5,
       }}
     >
       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot }} />
@@ -95,8 +94,12 @@ export function Bell({ k, active, onPress }: { k: Tokens; active?: boolean; onPr
   );
 }
 
-function ScheduleHeader({ k, topInset, subtitle, subtitleLead, title, link, onOpen, openLabel = 'Выбрать неделю и группу', smallSize = 12 }: {
+export type HeaderJump = { label: string; a11y?: string; onPress: () => void };
+
+function ScheduleHeader({ k, topInset, subtitle, subtitleLead, title, link, jump, onOpen, openLabel = 'Выбрать неделю и группу', smallSize = 12 }: {
   k: Tokens;
+  /** «Сегодня» / «Эта неделя» — вместо статуса связи (вариант А: плавающая кнопка закрывала пары). */
+  jump?: HeaderJump | null;
   topInset: number;
   subtitle: string;
   /** Выделенное слово перед мелкой строкой («Сейчас») — цветом accent-text. */
@@ -113,13 +116,22 @@ function ScheduleHeader({ k, topInset, subtitle, subtitleLead, title, link, onOp
   const sky = useSky();
   const decor = useDecor();
   const subColor = sky.on ? (sky.night ? '#ffffff' : '#1a2440') : k.textSecondary;
+  // Вариант А «Цельная панель» (владелец, 26 ноя 2026): одна полоса, внутри без плашек. Дата — текстом
+  // цвета акцента, на небе — по светлоте неба; небо заливает всю полосу с ровным краем.
+  const titleColor = sky.on ? (sky.night ? '#ffffff' : '#10203f') : k.accentText;
+  const rightColor = sky.on ? (sky.night ? '#ffffff' : '#10203f') : k.textSecondary;
   return (
-    <View style={{ paddingTop: topInset, backgroundColor: decor ? decor.top : k.bg, zIndex: decor ? 5 : undefined }}>
+    <View
+      style={{
+        paddingTop: topInset, backgroundColor: decor ? decor.top : k.surface, zIndex: decor ? 5 : undefined,
+        borderBottomWidth: sky.on ? 0 : 1, borderBottomColor: k.border, overflow: sky.on ? 'hidden' : undefined,
+      }}
+    >
       {decor && <HolidayGarland />}
-      {sky.on && <SkyBand now={sky.now} dark={k.mode !== 'light'} bg={k.bg} />}
+      {sky.on && <SkyBand now={sky.now} dark={k.mode !== 'light'} bg={k.bg} fade={false} />}
       <View
         style={{
-          minHeight: HEADER_H, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
+          minHeight: HEADER_H + 4, flexDirection: 'row', alignItems: 'center',
           paddingLeft: GUTTER, paddingRight: GUTTER - 8, columnGap: 8,
         }}
       >
@@ -129,28 +141,47 @@ function ScheduleHeader({ k, topInset, subtitle, subtitleLead, title, link, onOp
           accessibilityLabel={`${subtitleLead ?? ''}${subtitle}. ${title}. ${openLabel}`}
           style={{ flexGrow: 1, flexShrink: 1, minHeight: TOUCH_MIN, justifyContent: 'center', paddingVertical: 4 }}
         >
-          <Txt t={smallSize === 13 ? 'small' : 'caption'} color={subColor}>
-            {subtitleLead ? <Txt t={smallSize === 13 ? 'smallStrong' : 'captionStrong'} color={k.accentText}>{subtitleLead}</Txt> : null}
+          <Txt t={smallSize === 13 ? 'small' : 'caption'} color={subColor} numberOfLines={1}>
+            {subtitleLead ? <Txt t={smallSize === 13 ? 'smallStrong' : 'captionStrong'} color={sky.on ? subColor : k.accentText}>{subtitleLead}</Txt> : null}
             {subtitle}
           </Txt>
-          {/* Плашка цвета приложения (accent-soft), чтобы было видно, что это кнопка —
-              раньше это был просто текст (просьба владельца, 7 окт 2026) */}
-          <View
-            style={{
-              flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, alignSelf: 'flex-start',
-              marginTop: 2, paddingLeft: 12, paddingRight: 8, paddingVertical: 3,
-              borderRadius: RADIUS.pill, backgroundColor: k.accentSoft,
-            }}
-          >
-            <Txt t="titleCard" color={k.onAccentSoft}>{title}</Txt>
-            <Ionicons name="chevron-down" size={18} color={k.onAccentSoft} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 4 }}>
+            <Txt t="titleCard" color={titleColor} numberOfLines={1} style={{ flexShrink: 1 }}>{title}</Txt>
+            <Ionicons name="chevron-down" size={18} color={titleColor} />
           </View>
         </Pressable>
-        <View style={[{ flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' }, sky.on && { backgroundColor: k.surface, borderRadius: RADIUS.pill, paddingLeft: 4 }]}>
-          <StatusPill s={link} k={k} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
+          {jump ? (
+            <Pressable
+              onPress={jump.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={jump.a11y ?? jump.label}
+              style={{
+                minHeight: 34, paddingHorizontal: 12, borderRadius: RADIUS.pill, flexDirection: 'row', alignItems: 'center', columnGap: 5,
+                backgroundColor: sky.on ? (sky.night ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.55)') : k.accentSoft,
+              }}
+            >
+              <Ionicons name="today-outline" size={16} color={sky.on ? titleColor : k.onAccentSoft} />
+              <Txt t="labelStrong" color={sky.on ? titleColor : k.onAccentSoft}>{jump.label}</Txt>
+            </Pressable>
+          ) : (
+            <StatusDot s={link} k={k} color={rightColor} />
+          )}
           <Bell k={k} />
         </View>
       </View>
+    </View>
+  );
+}
+
+/** Статус связи в шапке без рамки и фона: точка и слова. */
+function StatusDot({ s, k, color }: { s: LinkState; k: Tokens; color: string }) {
+  const offline = s.kind === 'offline';
+  const dot = s.kind === 'online' ? k.statusOnline : s.kind === 'sync' ? k.statusSync : k.statusOffline;
+  return (
+    <View accessible accessibilityRole="text" accessibilityLabel={`Связь: ${s.text}`} style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6, paddingHorizontal: 6 }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot }} />
+      <Txt t="caption" color={offline ? k.statusOffline : color} numberOfLines={1}>{s.text}</Txt>
     </View>
   );
 }

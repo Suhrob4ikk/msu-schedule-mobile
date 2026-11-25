@@ -41,7 +41,8 @@ export function useSky(): { on: boolean; night: boolean; now: SkyNow } {
   return { on, night: on && now.night > 0.3, now };
 }
 
-function SkyBand({ now, dark, bg }: { now: SkyNow; dark: boolean; bg: string }) {
+/** fade — растворять низ в фоне страницы (шторка огонька); шапка Расписания — ровный край (вариант А, 26 ноя 2026). */
+function SkyBand({ now, dark, bg, fade = true }: { now: SkyNow; dark: boolean; bg: string; fade?: boolean }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const stars = useMemo(() => Array.from({ length: 40 }, () => [Math.random(), Math.random() * 0.8, Math.random() * 1.1 + 0.4, Math.random() * 0.5 + 0.5]), []);
   const clouds = useMemo(() => Array.from({ length: 3 }, (_, i) => [0.15 + i * 0.33 + Math.random() * 0.1, 0.25 + Math.random() * 0.35, 24 + Math.random() * 22]), []);
@@ -74,7 +75,7 @@ function SkyBand({ now, dark, bg }: { now: SkyNow; dark: boolean; bg: string }) 
             </G>
           ))}
           {dark && <Rect x={0} y={0} width={W} height={H} fill="#0a0b10" opacity={0.38} />}
-          <Rect x={0} y={0} width={W} height={H} fill="url(#fade)" />
+          {fade && <Rect x={0} y={0} width={W} height={H} fill="url(#fade)" />}
         </Svg>
       )}
     </View>

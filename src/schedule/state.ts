@@ -57,6 +57,14 @@ export function dayTitle(iso: string): string {
   return `${cap(DAYS_ORDER[(d.getDay() + 6) % 7])}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
 }
 
+const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+/** «Чт, 26 ноября» — в шапке полное «Понедельник, 23 ноября» переносилось на две строки. */
+export function dayTitleShort(iso: string): string {
+  const d = parseIso(iso);
+  return `${DAYS_SHORT[(d.getDay() + 6) % 7]}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
+}
+
 /** «5–10 октября» или «28 сентября – 3 октября» */
 export function rangeLabel(fromIso: string, toIso: string): string {
   const a = parseIso(fromIso);
@@ -448,9 +456,9 @@ export function greetingRest(now: Date, today: DayData | undefined): string {
 // ─── Шапка ─────────────────────────────────────────────────────────────────
 
 /** Крупная строка шапки: сегодняшняя дата или «Следующая неделя». */
-export function headerTitle(weekStart: string, now: Date): string {
+export function headerTitle(weekStart: string, now: Date, short = false): string {
   const r = weekRel(weekStart, now);
-  if (r === 'current') return dayTitle(isoOf(now));
+  if (r === 'current') return short ? dayTitleShort(isoOf(now)) : dayTitle(isoOf(now));
   const thisMonday = addDays(isoOf(now), -((now.getDay() + 6) % 7));
   const diff = diffDays(thisMonday, weekStart);
   if (diff === 7) return 'Следующая неделя';

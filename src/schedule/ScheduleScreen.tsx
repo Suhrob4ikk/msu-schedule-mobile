@@ -70,28 +70,6 @@ const EXPAND_ANIM = {
 const currentWeekOf = (wks: WeekInfo[], now: Date): WeekInfo =>
   wks.find(w => weekRel(w.week_start, now) === 'current') ?? wks.find(w => w.is_latest) ?? wks[0];
 
-/** Плавающая кнопка внизу: пилюля с подписью или (compact) круг 48 со значком. */
-function FloatPill({ k, icon, label, a11y, compact, onPress }: {
-  k: ReturnType<typeof useTokens>; icon: keyof typeof Ionicons.glyphMap; label: string; a11y?: string;
-  compact: boolean; onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={a11y ?? label}
-      style={{
-        minHeight: TOUCH_MIN, minWidth: TOUCH_MIN, paddingHorizontal: compact ? 0 : 18, borderRadius: RADIUS.pill,
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', columnGap: 6,
-        backgroundColor: k.text, elevation: 4,
-      }}
-    >
-      <Ionicons name={icon} size={compact ? 20 : 16} color={k.bg} />
-      {!compact && <Txt t="labelStrong" color={k.bg}>{label}</Txt>}
-    </Pressable>
-  );
-}
-
 export default function ScheduleScreenNew() {
   const k = useTokens();
   const { mode } = useThemeMode();
@@ -731,7 +709,7 @@ export default function ScheduleScreenNew() {
   const subtitle = selectedGroup
     ? `${shortGroupName(selectedGroup.name)} · ${selectedGroup.year} курс${rel === 'current' && selectedWeek ? ' · эта неделя' : ''}`
     : 'Группа не выбрана';
-  const title = selectedWeek ? headerTitle(selectedWeek.week_start, now) : selectedGroup ? 'Расписание' : 'Выберите группу';
+  const title = selectedWeek ? headerTitle(selectedWeek.week_start, now, true) : selectedGroup ? 'Расписание' : 'Выберите группу';
   const hasThisWeek = weeks.some(w => weekRel(w.week_start, now) === 'current');
   const showThisWeek = selectedWeek != null && rel !== 'current' && hasThisWeek;
   // «К сегодня» — эта неделя открыта, но сегодняшний день прокручен / перелистнут
@@ -739,7 +717,7 @@ export default function ScheduleScreenNew() {
   const todayIdx = rel === 'current' ? days.findIndex(d => d.date === isoOf(now)) : -1;
   const showToday = todayIdx >= 0 && visibleDay !== todayIdx && !showThisWeek;
   // Место под плавающие кнопки внизу, чтобы они не закрывали последнюю пару
-  const floatPad = showThisWeek || showMyGroup || showToday ? TOUCH_MIN + 12 : 0;
+  const floatPad = showMyGroup ? TOUCH_MIN + 12 : 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: k.bg }}>
@@ -750,6 +728,7 @@ export default function ScheduleScreenNew() {
         subtitle={subtitle}
         title={title}
         link={link}
+        jump={showThisWeek ? { label: 'Эта неделя', onPress: toThisWeek } : showToday ? { label: 'Сегодня', a11y: 'К сегодняшнему дню', onPress: () => pickDay(todayIdx) } : null}
         onOpen={openHeaderSheet}
       />
 
@@ -863,8 +842,8 @@ export default function ScheduleScreenNew() {
       </Animated.ScrollView>
       )}
 
-      {/* Плавающие пилюли внизу: «К моей группе», «К этой неделе», «К сегодня» */}
-      {(showThisWeek || showMyGroup || showToday) && (
+      {/* Плавающая пилюля «К моей группе»; «Эта неделя» и «Сегодня» — в шапке (вариант А, 26 ноя 2026) */}
+      {showMyGroup && (
         <View
           pointerEvents="box-none"
           style={{
@@ -888,14 +867,6 @@ export default function ScheduleScreenNew() {
                 {`К моей группе · ${shortGroupName(myGroup!.name)} ${myGroup!.year}`}
               </Txt>
             </Pressable>
-          )}
-          {/* Рядом с «К моей группе» — круглые кнопки со значком: иначе две пилюли не
-              помещались в строку и налезали друг на друга (владелец, 7 окт 2026) */}
-          {showThisWeek && (
-            <FloatPill k={k} icon="chevron-up" label="К этой неделе" compact={showMyGroup} onPress={toThisWeek} />
-          )}
-          {showToday && (
-            <FloatPill k={k} icon="today-outline" label="К сегодня" a11y="К сегодняшнему дню" compact={showMyGroup} onPress={() => pickDay(todayIdx)} />
           )}
         </View>
       )}

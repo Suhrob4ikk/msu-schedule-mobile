@@ -7,7 +7,6 @@
  * (как в «Расписании», решение владельца). Данные — кэш, потом сеть.
  */
 import { useLastFetchOk } from '../api';
-import { REMINDER_LIFT, useNamesReminderShown } from '../names/NamesReminder';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated, AppState, LayoutAnimation, LayoutChangeEvent, Pressable, RefreshControl, ScrollView, View,
@@ -82,7 +81,6 @@ export default function TeacherScreen({ teacher, k, weeksAll, onBack }: {
   weeksAll: WeekOption[] | null;
   onBack: () => void;
 }) {
-  const fnLift = useNamesReminderShown() ? REMINDER_LIFT : 0; // строка «Помогите узнать полные имена» над меню
   const insets = useSafeAreaInsets();
   const { isOnline, isSyncing, lastSyncTime } = useSyncStatus();
   const lastOk = useLastFetchOk();   // «обновлено» — и по последнему удачному ответу сервера
@@ -289,7 +287,7 @@ export default function TeacherScreen({ teacher, k, weeksAll, onBack }: {
     setVisible(idx);
   }, []);
 
-  // ─── «К сегодня» (просьба владельца, 7 окт 2026; как в Расписании) ─────
+  // ─── «Сегодня» в шапке (просьба владельца, 7 окт 2026; в шапке вместо плавающей кнопки — 26 ноя 2026) ─────
   // Показываем, если у педагога сегодня есть пары, а на экране не сегодняшний
   // день или открыта следующая неделя. Нажатие — эта неделя и прокрутка к дню.
   const todayDow = (now.getDay() + 6) % 7;
@@ -406,7 +404,21 @@ export default function TeacherScreen({ teacher, k, weeksAll, onBack }: {
             <Txt t="teacherName" color={k.text} numberOfLines={1}>{displayName}</Txt>
           </Animated.View>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' }}>
-            <StatusPill s={link} k={k} />
+            {showToday ? (
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  if (shown !== 'this') { pendingTodayRef.current = true; pickWeek('this'); return; }
+                  scrollToToday();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="К сегодняшнему дню"
+                style={{ minHeight: 34, paddingHorizontal: 12, borderRadius: RADIUS.pill, flexDirection: 'row', alignItems: 'center', columnGap: 5, backgroundColor: k.accentSoft }}
+              >
+                <Ionicons name="today-outline" size={16} color={k.onAccentSoft} />
+                <Txt t="labelStrong" color={k.onAccentSoft}>Сегодня</Txt>
+              </Pressable>
+            ) : <StatusPill s={link} k={k} />}
             <Bell k={k} />
           </View>
         </View>
@@ -415,7 +427,7 @@ export default function TeacherScreen({ teacher, k, weeksAll, onBack }: {
       <Animated.ScrollView
         ref={scrollRef as React.Ref<any>}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 24 + (showToday ? TOUCH_MIN + 12 : 0) }}
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 24 }}
         onLayout={e => { viewportH.current = e.nativeEvent.layout.height; requestAnimationFrame(tryInitialScroll); }}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true, listener: onScroll })}
         onScrollBeginDrag={() => { lockRef.current = false; }}
@@ -463,26 +475,6 @@ export default function TeacherScreen({ teacher, k, weeksAll, onBack }: {
         ))}
       </Animated.ScrollView>
 
-      {showToday && (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 12 + fnLift, alignItems: 'center' }}>
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              if (shown !== 'this') { pendingTodayRef.current = true; pickWeek('this'); return; }
-              scrollToToday();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="К сегодняшнему дню"
-            style={{
-              minHeight: TOUCH_MIN, paddingHorizontal: 18, borderRadius: RADIUS.pill,
-              flexDirection: 'row', alignItems: 'center', columnGap: 6, backgroundColor: k.text, elevation: 4,
-            }}
-          >
-            <Ionicons name="today-outline" size={16} color={k.bg} />
-            <Txt t="labelStrong" color={k.bg}>К сегодня</Txt>
-          </Pressable>
-        </View>
-      )}
     </View>
   );
 }
