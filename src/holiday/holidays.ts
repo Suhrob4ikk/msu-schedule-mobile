@@ -52,6 +52,8 @@ export const HOLIDAYS: Holiday[] = [
 export const HOLIDAY_TEST_KEY = 'holiday_test';
 export const HOLIDAY_OFF_KEY = 'holiday_off';
 export const SITE_WEATHER_KEY = 'site_weather';
+/** «1» — владелец включил новогоднее оформление раньше 15 декабря (/dev, 30 ноя 2026; действует 1 ноя – 14 дек). */
+export const SITE_NY_EARLY_KEY = 'site_ny_early';
 export type Weather = 'snow' | 'rain' | null;
 
 /** Сейчас по Душанбе (UTC+5) — поля Date как у часов в Душанбе. */
@@ -70,17 +72,23 @@ const listeners = new Set<() => void>();
 const burstListeners = new Set<(b: Burst) => void>();
 
 export async function refreshHoliday(): Promise<void> {
-  let test: string | null = null, off = false, w: string | null = null;
+  let test: string | null = null, off = false, w: string | null = null, early = false;
   try {
     [test, off, w] = [await AsyncStorage.getItem(HOLIDAY_TEST_KEY), (await AsyncStorage.getItem(HOLIDAY_OFF_KEY)) === '1',
       await AsyncStorage.getItem(SITE_WEATHER_KEY)];
+    early = (await AsyncStorage.getItem(SITE_NY_EARLY_KEY)) === '1';
   } catch { /* нет хранилища */ }
   const siteWeather: Weather = w === 'snow' || w === 'rain' ? w : null;
   // выключатель во «Внешнем виде» сильнее всего, и тестового праздника тоже (как на сайте)
   let holiday: Holiday | null = null;
   if (off) holiday = null;
   else if (test) holiday = HOLIDAYS.find(h => h.id === test) ?? null;
-  else { const md = mmdd(dushanbeNow()); holiday = HOLIDAYS.find(h => h.days?.some(r => inRange(md, r))) ?? null; }
+  else {
+    const md = mmdd(dushanbeNow());
+    holiday = HOLIDAYS.find(h => h.days?.some(r => inRange(md, r))) ?? null;
+    // Новый год раньше 15 декабря — кнопкой в /dev; только 1 ноя – 14 дек, дальше по датам (как на сайте)
+    if (!holiday && early && md >= '11-01' && md <= '12-14') holiday = HOLIDAYS.find(h => h.id === 'ny') ?? null;
+  }
   // погода (из /dev или по настоящей погоде) — и в праздник тоже, вместо его эффекта (29 ноя 2026); выключатель сильнее
   state = { holiday, test: !!test && !!holiday, off, testId: (test as HolidayId | null) ?? null, weather: !off ? siteWeather : null };
   listeners.forEach(f => f());
@@ -96,8 +104,10 @@ export async function refreshSiteFlags(force = false): Promise<void> {
     if (!r.ok) return;
     const f = await r.json();
     const next = f.snow ? 'snow' : f.rain ? 'rain' : '';
-    if (((await AsyncStorage.getItem(SITE_WEATHER_KEY)) ?? '') !== next) {
+    const early = f.ny_early ? '1' : '';
+    if (((await AsyncStorage.getItem(SITE_WEATHER_KEY)) ?? '') !== next || ((await AsyncStorage.getItem(SITE_NY_EARLY_KEY)) ?? '') !== early) {
       await AsyncStorage.setItem(SITE_WEATHER_KEY, next);
+      await AsyncStorage.setItem(SITE_NY_EARLY_KEY, early);
       await refreshHoliday();
     }
   } catch { /* нет сети — остаётся прежний ответ */ }
