@@ -56,7 +56,7 @@ export function StatusPill({ s, k }: { s: LinkState; k: Tokens }) {
  * свыше 9, при 0 скрыт. active — на самом экране Уведомлений: фон
  * accent-soft, без счётчика, нажатие прокручивает ленту к началу (onPress).
  */
-export function Bell({ k, active, onPress }: { k: Tokens; active?: boolean; onPress?: () => void }) {
+export function Bell({ k, active, onPress, color }: { k: Tokens; active?: boolean; onPress?: () => void; color?: string }) {
   const count = useUnreadNotifCount();
   const path = usePathname();
   const show = !active && count > 0;
@@ -74,7 +74,7 @@ export function Bell({ k, active, onPress }: { k: Tokens; active?: boolean; onPr
           backgroundColor: active ? k.accentSoft : 'transparent',
         }}
       >
-        <Ionicons name={active ? 'notifications' : 'notifications-outline'} size={22} color={active ? k.onAccentSoft : k.text} />
+        <Ionicons name={active ? 'notifications' : 'notifications-outline'} size={22} color={active ? k.onAccentSoft : (color ?? k.text)} />
       </View>
       {show && (
         <View
@@ -167,7 +167,8 @@ function ScheduleHeader({ k, topInset, subtitle, subtitleLead, title, link, jump
           ) : (
             <StatusDot s={link} k={k} color={rightColor} />
           )}
-          <Bell k={k} />
+          {/* на небе — цвет по светлоте неба: тёмный колокольчик в светлой теме пропадал на ночном небе */}
+          <Bell k={k} color={sky.on ? rightColor : undefined} />
         </View>
       </View>
     </View>
