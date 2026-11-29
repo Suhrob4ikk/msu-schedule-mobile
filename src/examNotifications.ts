@@ -34,6 +34,10 @@ const DAY_OFFSETS: Record<string, number> = {
 const PAIR_TIMES: Record<string, string> = {
   I: '08:00', II: '09:45', III: '11:30', IV: '14:00', V: '15:45',
 };
+const PAIR_ENDS: Record<string, string> = {
+  I: '09:30', II: '11:15', III: '13:00', IV: '15:30', V: '17:15',
+};
+const PAIR_ORDER = ['I', 'II', 'III', 'IV', 'V'];
 
 export function isExam(lesson: { lesson_type?: string | null; subject: string }): boolean {
   const lt = (lesson.lesson_type ?? '').toLowerCase();
@@ -191,16 +195,34 @@ export async function scheduleExamReminders(
   today.setHours(0, 0, 0, 0);
   const planned: ExamEntry[] = [];
 
-  for (const lesson of lessons) {
-    if (!isExam(lesson)) continue;
+  // Экзамен на несколько пар подряд (один предмет, один день) — одно напоминание, а не по одному на пару
+  // (владелец, 29 ноя 2026). Берём первую пару, время — от начала первой до конца последней.
+  type Lsn = (typeof lessons)[number];
+  const exams = lessons.filter(isExam).sort((a, b) =>
+    getExamDate(a, weekStart).getTime() - getExamDate(b, weekStart).getTime()
+    || PAIR_ORDER.indexOf(a.pair_number) - PAIR_ORDER.indexOf(b.pair_number));
+  const merged: Array<{ lesson: Lsn; lastPair: string }> = [];
+  for (const l of exams) {
+    const prev = merged[merged.length - 1];
+    const same = prev
+      && prev.lesson.subject === l.subject && prev.lesson.day_of_week === l.day_of_week
+      && (prev.lesson.lesson_date ?? null) === (l.lesson_date ?? null)
+      && PAIR_ORDER.indexOf(l.pair_number) - PAIR_ORDER.indexOf(prev.lastPair) === 1;
+    if (same) prev.lastPair = l.pair_number; else merged.push({ lesson: l, lastPair: l.pair_number });
+  }
+
+  for (const { lesson, lastPair } of merged) {
     const examDate = getExamDate(lesson, weekStart);
     if (examDate < today) continue;
 
-    const time = PAIR_TIMES[lesson.pair_number] ?? '';
+    const startT = PAIR_TIMES[lesson.pair_number] ?? '';
+    const multi = lastPair !== lesson.pair_number;
+    const time = multi && startT && PAIR_ENDS[lastPair] ? `${startT}–${PAIR_ENDS[lastPair]}` : startT;
     const subject = lesson.subject;
     const date = isoDate(examDate);
     const examId = examIdOf(date, lesson.pair_number, subject);
     const data = { type: 'exam', examId, date, pair: lesson.pair_number };
+    const pairTo = multi ? lastPair : undefined;
     // Раньше заголовок всегда говорил «зачёт» — и про экзамен тоже
     const kind = examKind(lesson).toLowerCase();
     let firstAt: number | null = null;
@@ -249,7 +271,7 @@ export async function scheduleExamReminders(
     if (firstAt != null) {
       planned.push({
         id: examId, subject, date, pair: lesson.pair_number, time,
-        room: lesson.room?.name ?? null, kind: examKind(lesson), firstAt, weekStart,
+        room: lesson.room?.name ?? null, kind: examKind(lesson), firstAt, weekStart, ...(pairTo ? { pairTo } : {}),
       });
     }
   }

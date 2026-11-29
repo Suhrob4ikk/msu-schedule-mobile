@@ -206,7 +206,9 @@ export interface ExamEntry {
   /** Дата зачёта, YYYY-MM-DD. */
   date: string;
   pair: string;
-  /** Начало пары «11:30». */
+  /** Последняя пара, если экзамен идёт несколько пар подряд («III»). */
+  pairTo?: string;
+  /** Начало пары «11:30» или промежуток «08:00–13:00». */
   time: string;
   room: string | null;
   kind: 'Зачёт' | 'Экзамен';
@@ -222,7 +224,7 @@ export function countdownLabel(date: string, now: Date): string | null {
 }
 
 export const examTitle = (e: ExamEntry) => `${dayTitle(e.date)} · ${e.time}`;
-export const examPlace = (e: ExamEntry) => join([`${e.pair} пара`, e.room ? `ауд. ${e.room}` : null]) ?? '';
+export const examPlace = (e: ExamEntry) => join([`${e.pairTo ? `${e.pair}–${e.pairTo}` : e.pair} пара`, e.room ? `ауд. ${e.room}` : null]) ?? '';
 
 // ─── Входящие ──────────────────────────────────────────────────────────────
 
