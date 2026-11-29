@@ -35,9 +35,11 @@ export interface Holiday {
 
 export const HOLIDAYS: Holiday[] = [
   // Новый год — даты от владельца (1 ноя 2026): с 15 декабря по 7 января; 31-го — отсчёт до полуночи
-  { id: 'ny', label: 'Новый год', title: 'С наступающим Новым годом!', sub: 'Хороших праздников и лёгкой сессии', scene: 'ny', fx: 'snow', garland: true, days: [['12-15', '12-30']] },
-  { id: 'nye', label: '31 декабря', title: 'До Нового года', sub: '', scene: 'ny', fx: 'snow', garland: true, burst: 'both', days: [['12-31', '12-31']] },
-  { id: 'ny2', label: '1–7 января', title: 'С Новым годом!', sub: 'Хороших праздников и лёгкой сессии', scene: 'ny', fx: 'snow', garland: true, days: [['01-01', '01-07']] },
+  // Новый год без своего снега (29 ноя 2026, владелец): гирлянды и открытка — всегда, снег падает только по погоде
+  // (переключатель в /dev, его ставит и сам сервер — backend weather_auto.py)
+  { id: 'ny', label: 'Новый год', title: 'С наступающим Новым годом!', sub: 'Хороших праздников и лёгкой сессии', scene: 'ny', fx: 'none', garland: true, days: [['12-15', '12-30']] },
+  { id: 'nye', label: '31 декабря', title: 'До Нового года', sub: '', scene: 'ny', fx: 'none', garland: true, burst: 'both', days: [['12-31', '12-31']] },
+  { id: 'ny2', label: '1–7 января', title: 'С Новым годом!', sub: 'Хороших праздников и лёгкой сессии', scene: 'ny', fx: 'none', garland: true, days: [['01-01', '01-07']] },
   { id: 'navruz', label: 'Навруз', title: 'Навруз муборак!', sub: 'С праздником весны и нового года', scene: 'navruz', fx: 'petals' },
   { id: 'mar8', label: '8 Марта', title: 'С 8 Марта!', sub: 'Поздравляем с Международным женским днём', scene: 'mar8', fx: 'glow' },
   { id: 'sep1', label: 'День знаний', title: 'С началом учебного года!', sub: 'Удачного семестра', scene: 'sep1', fx: 'none', burst: 'confetti' },
@@ -79,8 +81,8 @@ export async function refreshHoliday(): Promise<void> {
   if (off) holiday = null;
   else if (test) holiday = HOLIDAYS.find(h => h.id === test) ?? null;
   else { const md = mmdd(dushanbeNow()); holiday = HOLIDAYS.find(h => h.days?.some(r => inRange(md, r))) ?? null; }
-  // погода владельца — только когда праздника нет (в праздник свой эффект) и оформление не выключено
-  state = { holiday, test: !!test && !!holiday, off, testId: (test as HolidayId | null) ?? null, weather: !off && !holiday ? siteWeather : null };
+  // погода (из /dev или по настоящей погоде) — и в праздник тоже, вместо его эффекта (29 ноя 2026); выключатель сильнее
+  state = { holiday, test: !!test && !!holiday, off, testId: (test as HolidayId | null) ?? null, weather: !off ? siteWeather : null };
   listeners.forEach(f => f());
 }
 

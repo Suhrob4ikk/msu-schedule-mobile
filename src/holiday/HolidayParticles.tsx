@@ -193,7 +193,7 @@ export default function HolidayParticles() {
 
   if ((!holiday && !weather) || reduce) return null;
   const density = Math.min(1.3, Math.max(0.7, (w * h) / (390 * 800)));
-  // погода из панели /dev вне праздника — только снег или дождь (src/holiday/holidays.ts → refreshSiteFlags)
+  // погода из панели /dev (или по настоящей погоде) вне праздника — только снег или дождь (src/holiday/holidays.ts → refreshSiteFlags)
   if (!holiday) return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 50, elevation: 50 }]}>
       {weather === 'snow' && Array.from({ length: Math.round(38 * density) }, (_, i) => <Flake key={`s${i}`} w={w} h={h} />)}
@@ -202,9 +202,11 @@ export default function HolidayParticles() {
   );
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 50, elevation: 50 }]}>
-      {holiday.fx === 'snow' && Array.from({ length: Math.round(38 * density) }, (_, i) => <Flake key={`s${i}`} w={w} h={h} />)}
-      {holiday.fx === 'petals' && Array.from({ length: Math.round(20 * density) }, (_, i) => <Petal key={`p${i}`} w={w} h={h} />)}
-      {holiday.fx === 'glow' && Array.from({ length: 9 }, (_, i) => <Glow key={`g${i}`} w={w} h={h} i={i} />)}
+      {/* одно падающее: погода главнее эффекта праздника (у Нового года своего снега нет) */}
+      {(weather ?? holiday.fx) === 'snow' && Array.from({ length: Math.round(38 * density) }, (_, i) => <Flake key={`s${i}`} w={w} h={h} />)}
+      {weather === 'rain' && Array.from({ length: Math.round(55 * density) }, (_, i) => <Drop key={`r${i}`} w={w} h={h} />)}
+      {!weather && holiday.fx === 'petals' && Array.from({ length: Math.round(20 * density) }, (_, i) => <Petal key={`p${i}`} w={w} h={h} />)}
+      {!weather && holiday.fx === 'glow' && Array.from({ length: 9 }, (_, i) => <Glow key={`g${i}`} w={w} h={h} i={i} />)}
       {bursts.map(b => (
         <View key={b.id} style={StyleSheet.absoluteFill}>
           {(b.kind === 'fireworks' || b.kind === 'both') && Array.from({ length: 7 }, (_, i) => <Firework key={i} w={w} h={h} delay={i * 420 + rnd(0, 200)} />)}

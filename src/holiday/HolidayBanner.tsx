@@ -59,7 +59,7 @@ export default function HolidayBanner() {
 
   return (
     <Pressable
-      onPress={() => askBurst(h.burst ?? (h.fx === 'snow' ? 'confetti' : undefined))}
+      onPress={() => askBurst(h.burst ?? (h.scene === 'ny' ? 'confetti' : undefined))}
       accessibilityRole="button"
       accessibilityLabel={`${h.title}. ${h.sub}`}
       style={{ height: H, borderRadius: 24, overflow: 'hidden', marginHorizontal: 16, marginTop: 4, marginBottom: 8, backgroundColor: SCENE_BG[h.scene] }}
