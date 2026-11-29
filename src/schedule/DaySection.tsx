@@ -8,6 +8,7 @@ import { Animated, AppState, LayoutChangeEvent, View, useWindowDimensions } from
 import { Tokens, RADIUS, FONT, scaledWidth } from './tokens';
 import {
   Block, DayData, Focus, WeekRel, dayMeta, dayTitle, freeFromLabel, gapLabel, isPast, isoOf,
+  examChipText, examSpan, diffDays,
 } from './state';
 import { Txt, Divider } from './ui';
 import DayHeading, { dayPaddingTop } from './DayHeading';
@@ -163,6 +164,8 @@ function DaySection({
         accent={today}
         scrollY={scrollY}
         top={top}
+        exam={examChipText(d, now)}
+        examPast={diffDays(isoOf(now), d.date) < 0}
       />
 
       {d.blocks.length === 0 && today && (
@@ -175,7 +178,7 @@ function DaySection({
         <Segment items={before} k={k} now={now} rel={rel} marks={marks} onRowPress={onRowPress} />
         {focus && focusIdx >= 0 && (
           <View onLayout={e => onFocusLayout(d.dayIndex, e)}>
-            <FocusCard focus={focus} k={k} onPress={onFocusPress} onExpire={onExpire} />
+            <FocusCard focus={focus} k={k} onPress={onFocusPress} onExpire={onExpire} exam={examSpan(d, focus.block)} />
           </View>
         )}
         <Segment items={after} k={k} now={now} rel={rel} marks={marks} onRowPress={onRowPress} />

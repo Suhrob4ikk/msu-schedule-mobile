@@ -6,6 +6,7 @@
 import { HolidayOrn } from '../holiday/HolidayDecor';
 import React, { useMemo } from 'react';
 import { Animated, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { DAYS_ORDER } from '../api';
 import { Tokens } from './tokens';
 import { Txt } from './ui';
@@ -15,7 +16,7 @@ const FADE_RANGE = 72;
 
 export const dayPaddingTop = (k: Tokens) => 12 + k.dayGap * 2;
 
-export default function DayHeading({ k, dayIndex, sub, a11y, accent, scrollY, top }: {
+export default function DayHeading({ k, dayIndex, sub, a11y, accent, scrollY, top, exam = null, examPast = false }: {
   k: Tokens;
   dayIndex: number;
   /** «7 октября · завтра · 2 пары» */
@@ -26,6 +27,9 @@ export default function DayHeading({ k, dayIndex, sub, a11y, accent, scrollY, to
   scrollY?: Animated.Value;
   /** Положение дня в ленте — координата, не размер. */
   top: number | null;
+  /** Плашка экзамена: «Экзамен · через 3 дня» (examChipText). */
+  exam?: string | null;
+  examPast?: boolean;
 }) {
   const style = useMemo(() => {
     if (!scrollY || top == null) return null;
@@ -49,6 +53,13 @@ export default function DayHeading({ k, dayIndex, sub, a11y, accent, scrollY, to
         <HolidayOrn size={21} />
       </View>
       <Txt t="small" color={k.textSecondary} style={{ textAlign: 'center', marginTop: 2 }}>{sub}</Txt>
+      {exam && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6, marginTop: 6, paddingHorizontal: 12, paddingVertical: 4,
+          borderRadius: 999, backgroundColor: k.typeExamBg, opacity: examPast ? 0.6 : 1 }}>
+          <Ionicons name="school-outline" size={15} color={k.typeExamText} />
+          <Txt t="captionStrong" color={k.typeExamText}>{exam}</Txt>
+        </View>
+      )}
     </Animated.View>
   );
 }

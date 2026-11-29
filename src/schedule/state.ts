@@ -466,6 +466,47 @@ export function headerTitle(weekStart: string, now: Date, short = false): string
   return cap(rangeLabel(weekStart, addDays(weekStart, 5)));
 }
 
+// ─── Экзамены и зачёты (вариант А, 30 ноя 2026; так же на сайте — lib/tablo/schedule.ts) ─────────────
+
+/** «Экзамен» / «Зачёт» — только они; консультация и рейтинг — нет. */
+export function examWord(type: string | null | undefined): 'Экзамен' | 'Зачёт' | null {
+  const k = lessonKind(type ?? null);
+  return k?.label === 'Экзамен' || k?.label === 'Зачёт' ? k.label : null;
+}
+
+/** Экзамены дня: «Экзамен» / «Зачёт» / «Экзамен и зачёт» и пары «I–III пара». */
+export function dayExam(day: DayData): { word: string; pairs: string } | null {
+  const ex = day.blocks.filter(b => examWord(b.lessons[0].lesson_type));
+  if (!ex.length) return null;
+  const words = [...new Set(ex.map(b => examWord(b.lessons[0].lesson_type)!))];
+  const first = ex[0].pairs[0], lastB = ex[ex.length - 1], last = lastB.pairs[lastB.pairs.length - 1];
+  return { word: words.length > 1 ? 'Экзамен и зачёт' : words[0], pairs: first === last ? `${first} пара` : `${first}–${last} пара` };
+}
+
+/** Плашка под днём: «Экзамен · через 3 дня», в сам день — «Экзамен · I–III пара», прошёл — «Экзамен». */
+export function examChipText(day: DayData, now: Date): string | null {
+  const ex = dayExam(day);
+  if (!ex) return null;
+  const rel = diffDays(isoOf(now), day.date);
+  if (rel < 0) return ex.word;
+  return `${ex.word} · ${rel > 0 ? `через ${rel} ${plural(rel, 'день', 'дня', 'дней')}` : ex.pairs}`;
+}
+
+/** Экзамен на несколько пар подряд, начиная с блока b: до скольких, какие пары, сколько пар. */
+export function examSpan(day: DayData, b: Block): { word: string; until: string; pairs: string; count: number } | null {
+  const word = examWord(b.lessons[0].lesson_type);
+  if (!word) return null;
+  let i = day.blocks.findIndex(x => x.key === b.key), last = b, count = b.pairs.length;
+  while (i >= 0 && i + 1 < day.blocks.length) {
+    const n = day.blocks[i + 1];
+    const touching = pairIdx(n.pairs[0]) === pairIdx(last.pairs[last.pairs.length - 1]) + 1;
+    if (!touching || n.lessons[0].subject !== b.lessons[0].subject || !examWord(n.lessons[0].lesson_type)) break;
+    last = n; count += n.pairs.length; i++;
+  }
+  const a = b.pairs[0], z = last.pairs[last.pairs.length - 1];
+  return { word, until: last.end, pairs: a === z ? `${a} пара` : `${a}–${z} пара`, count };
+}
+
 /** Подпись недели в нижнем листе. */
 export function weekName(weekStart: string, now: Date): string {
   if (weekRel(weekStart, now) === 'current') return 'Эта неделя';

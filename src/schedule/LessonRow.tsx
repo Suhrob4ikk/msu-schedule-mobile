@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 import type { Lesson } from '../api';
 import { DAYS_ORDER } from '../api';
 import { Tokens, FONT, scaledWidth } from './tokens';
-import { Block, addDays, blockA11y, lessonKind, slotsLabel } from './state';
+import { Block, addDays, blockA11y, examWord, lessonKind, slotsLabel } from './state';
 import { Txt, KindBadge } from './ui';
 
 export const COL_TIME = 58;
@@ -99,7 +99,9 @@ function LessonRow({ block, k, past, hasNote, skipped, onPress }: Props) {
         accessibilityLabel={`Расписание преподавателя ${l.teacher.name}`}>{l.teacher.name}</Txt>,
     );
   }
-  if (kind) parts.push(<Txt key="k" t="caption" color={sub} style={ROW_LINE}>{kind.label}</Txt>);
+  // экзамен и зачёт: слово цветом экзамена и полоса слева (вариант А, 30 ноя 2026)
+  const exam = !!examWord(l.lesson_type);
+  if (kind) parts.push(<Txt key="k" t={exam && !past ? 'captionStrong' : 'caption'} color={exam && !past ? k.typeExamText : sub} style={ROW_LINE}>{kind.label}</Txt>);
   if (l.room) {
     parts.push(
       <Txt key="r" t="captionStrong" color={main} style={ROW_LINE} onPress={() => openRoom(l)} accessibilityRole="link"
@@ -118,6 +120,7 @@ function LessonRow({ block, k, past, hasNote, skipped, onPress }: Props) {
         backgroundColor: pressed ? k.surface2 : 'transparent',
       })}
     >
+      {exam && <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: k.typeExamText, opacity: past ? 0.4 : 1 }} />}
       <PairNum pair={block.pairs[0]} color={main} fontScale={fontScale} />
 
       <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>

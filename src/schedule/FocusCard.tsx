@@ -11,7 +11,7 @@ import { mixHex } from '../holiday/decor';
 import React, { memo, useEffect, useState } from 'react';
 import { AppState, Pressable, View } from 'react-native';
 import { Tokens, RADIUS } from './tokens';
-import { Focus, blockA11y, leftParts, leftSpoken, roomLines, slotsLabel } from './state';
+import { Focus, blockA11y, leftParts, leftSpoken, plural, roomLines, slotsLabel } from './state';
 import { Txt, KindBadge, PillDot } from './ui';
 import { openRoom, openTeacher } from './LessonRow';
 import HolidayCardDeco from '../holiday/HolidayCardDeco';
@@ -34,8 +34,10 @@ function useClock(active: boolean): number {
 
 const SLOP = { top: 16, bottom: 16, left: 8, right: 8 };
 
-function FocusCard({ focus, k, onPress, onExpire, stillAt }: {
+function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null }: {
   focus: Focus;
+  /** Экзамен / зачёт (examSpan): карточка цвета экзамена, время — сразу на все его пары (вариант А, 30 ноя 2026). */
+  exam?: { word: string; until: string; pairs: string; count: number } | null;
   k: Tokens;
   onPress: () => void;
   onExpire: () => void;
@@ -57,7 +59,9 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt }: {
 
   const fg = filled ? k.onAccent : k.text;
   const fg2 = filled ? k.onAccent : k.textSecondary;
-  const roomColor = filled ? k.onAccent : k.onAccentSoft;
+  const ex = exam && !filled ? exam : null;   // идущий экзамен — как идущая пара (заливка акцентом)
+  const roomColor = filled ? k.onAccent : ex ? k.typeExamText : k.onAccentSoft;
+  const pill = exam ? (filled ? `Идёт ${exam.word.toLowerCase()}` : `${exam.word} · ${exam.pairs}`) : focus.pill;
   const l = block.lessons[0];
   const rooms = roomLines(l.room?.name);
   const slots = slotsLabel(block);
@@ -77,7 +81,7 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt }: {
   const timeBlock = (
     <View>
       <Txt t="display" color={fg} numberOfLines={1}>{block.start}</Txt>
-      <Txt t="label" color={fg2} style={{ marginTop: 4 }}>до {block.end}</Txt>
+      <Txt t="label" color={fg2} style={{ marginTop: 4 }}>до {exam && exam.count > 1 ? `${exam.until} · ${exam.count} ${plural(exam.count, 'пара', 'пары', 'пар')}` : block.end}</Txt>
     </View>
   );
   const roomsEl = (
@@ -119,8 +123,8 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt }: {
       accessibilityRole="button"
       accessibilityLabel={blockA11y(block, status)}
       style={{
-        backgroundColor: filled ? k.accent : decor ? mixHex(decor.acc, k.surface, k.mode === 'light' ? 0.13 : 0.22) : k.accentSoft,
-        borderWidth: !filled && decor ? 1 : 0,
+        backgroundColor: filled ? k.accent : ex ? k.typeExamBg : decor ? mixHex(decor.acc, k.surface, k.mode === 'light' ? 0.13 : 0.22) : k.accentSoft,
+        borderWidth: !filled && !ex && decor ? 1 : 0,
         borderColor: decor ? mixHex(decor.acc, k.surface, k.mode === 'light' ? 0.28 : 0.35) : 'transparent',
         borderRadius: RADIUS.lg,
         paddingHorizontal: 16,
@@ -143,8 +147,8 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt }: {
           }}
         >
           {filled && <PillDot color={k.onAccent} pulse={focus.kind === 'live' && !still} />}
-          <Txt t="captionStrong" color={filled ? k.onAccent : k.onAccentSoft}>
-            {focus.pill}
+          <Txt t="captionStrong" color={filled ? k.onAccent : ex ? k.typeExamText : k.onAccentSoft}>
+            {pill}
           </Txt>
         </View>
         {parts && prizes.flip && !still && focus.targetAt != null ? (
