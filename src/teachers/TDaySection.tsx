@@ -8,7 +8,7 @@ import React, { memo, useState } from 'react';
 import { Animated, LayoutChangeEvent, View } from 'react-native';
 import { Tokens, RADIUS } from '../schedule/tokens';
 import { Txt, Divider } from '../schedule/ui';
-import { WeekRel, dayMeta, gapLabel, isPast, isoOf } from '../schedule/state';
+import { WeekRel, dayMeta, diffDays, examChipText, gapLabel, isPast, isoOf } from '../schedule/state';
 import { TBlock, TDay, TFocus, dayEndLabel, dayTitle } from './state';
 import DayHeading, { dayPaddingTop } from '../schedule/DayHeading';
 import TLessonRow from './TLessonRow';
@@ -89,6 +89,8 @@ function TDaySection({ d, k, now, rel, focus, scrollY, onExpire, onLayout, onFoc
         accent={accent}
         scrollY={scrollY}
         top={top}
+        exam={examChipText(d, now)}
+        examPast={diffDays(isoOf(now), d.date) < 0}
       />
 
       <View style={{ rowGap: k.blockGap }}>

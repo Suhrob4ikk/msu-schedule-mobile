@@ -8,7 +8,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Tokens, FONT, RADIUS, TOUCH_MIN, scaledWidth } from '../schedule/tokens';
 import { Txt, KindBadge } from '../schedule/ui';
 import { PairNum, ROW_GAP, ROW_LINE, ROW_SUBJ, TimeRange } from '../schedule/LessonRow';
-import { lessonKind } from '../schedule/state';
+import { examWord, lessonKind } from '../schedule/state';
 import { TBlock, tBlockA11y, GroupRef } from './state';
 import { openGroupSchedule, openRoomFromTeacher } from './ui';
 
@@ -66,7 +66,9 @@ function TLessonRow({ block, k, past }: { block: TBlock; k: Tokens; past: boolea
   const first = block.lessons[0];
   const kind = lessonKind(block.type);
   const parts: React.ReactNode[] = [];
-  if (kind) parts.push(<Txt key="k" t="caption" color={sub} style={ROW_LINE}>{kind.label}</Txt>);
+  // экзамен и зачёт: слово цветом экзамена и полоса слева — как у группы (LessonRow) и на сайте (1 дек 2026)
+  const exam = !!examWord(block.type);
+  if (kind) parts.push(<Txt key="k" t={exam && !past ? 'captionStrong' : 'caption'} color={exam && !past ? k.typeExamText : sub} style={ROW_LINE}>{kind.label}</Txt>);
   if (block.room) {
     parts.push(
       <Txt key="r" t="captionStrong" color={main} style={ROW_LINE} accessibilityRole="link" accessibilityLabel={`Аудитория ${block.room}, открыть`}
@@ -83,6 +85,7 @@ function TLessonRow({ block, k, past }: { block: TBlock; k: Tokens; past: boolea
         paddingVertical: k.rowPadY, paddingHorizontal: ROW_PAD_X,
       }}
     >
+      {exam && <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: k.typeExamText, opacity: past ? 0.4 : 1 }} />}
       <PairNum pair={block.pairs[0]} color={main} fontScale={fontScale} />
 
       <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
