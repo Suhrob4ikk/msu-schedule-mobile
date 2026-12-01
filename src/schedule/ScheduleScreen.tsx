@@ -49,7 +49,6 @@ import WeekSheet from './WeekSheet';
 import DayPager from './DayPager';
 import LessonSheet from './LessonSheet';
 import NotifBanner from '../notifications/NotifBanner';
-import HolidayBanner from '../holiday/HolidayBanner';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -733,7 +732,7 @@ export default function ScheduleScreenNew() {
       />
 
       {/* Приветствие — своя группа, эта неделя (там статистики нет, они не встречаются) */}
-      <HolidayBanner />
+      {/* Открытки с поздравлением (HolidayBanner) убраны 1 дек 2026 — владелец: «оформление оставь, убери только карточки поздравления» */}
       {/* Уведомления выключены — карточка без крестика, пока не включат (владелец, 12 ноя 2026) */}
       {isMyGroup && <NotifBanner />}
       {/* Приз «Финал недели» (достижение «Летописец»): после последней пары своей группы на этой неделе */}
