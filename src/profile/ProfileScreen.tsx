@@ -6,7 +6,6 @@
  */
 import { useLastFetchOk } from '../api';
 import { otaLabel } from '../otaUpdates';
-import { openWhatsNew } from '../WhatsNew';
 import { useEarlyAccess } from '../newFeatures';
 import VoteCard from './VoteCard';
 import { syncNotes, useNotesCloud } from '../cloudNotes';
@@ -44,7 +43,7 @@ import {
 import TestModeSheet from '../TestModeSheet';
 import { myDeviceId, unreadInfo } from '../devMessages';
 import { StreakAvatar, StreakInline, StreakSheetHost } from '../streak/FlameChip';
-import { noteStreakHit, useStreak } from '../streak/streak';
+import { noteStreakHit } from '../streak/streak';
 
 // Источник — app.json → expo.extra.webUrl (та же логика, что и API_BASE в src/api.ts)
 const WEB_URL =
@@ -258,7 +257,6 @@ export default function ProfileScreen() {
   const attendance = useFeatureFlag('feature_attendance');
   const notes = useFeatureFlag('feature_notes');
   const notesCloud = useNotesCloud();   // заметки в облаке — награда огонька за 7 дней (src/cloudNotes.ts)
-  const streakSt = useStreak();   // «Что нового» — когда огонёк виден (src/WhatsNew.tsx)
   const live = useLiveLessonRow();
   const background = useBackgroundWork();
 
@@ -463,7 +461,6 @@ export default function ProfileScreen() {
 
         {/* Связь с разработчиком — переписка в приложении, как на сайте (src/profile/MessagesScreen.tsx) */}
         <Card k={k} style={{ marginTop: 16 }}>
-          {streakSt ? <NavRow k={k} icon="sparkles-outline" title="Что нового" onPress={openWhatsNew} /> : null}
           <MessagesRow k={k} />
         </Card>
 

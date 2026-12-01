@@ -223,7 +223,6 @@ export default function WhatsNew() {
                     <View style={{ height: 10, width: `${Math.round((total / pr.goal) * 100)}%`, backgroundColor: W, borderRadius: 6 }} />
                   </View>
                 ) : null}
-                <Text style={T({ s: 14, o: 0.8, st: { marginTop: 12 } })}>Эти экраны можно открыть снова: Кабинет → «Что нового».</Text>
                 <Pressable onPress={close} accessibilityRole="button"
                   style={({ pressed }) => ({ marginTop: 22, height: 52, borderRadius: 16, backgroundColor: W, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
                   <Text style={T({ s: 16, w: 700, c: '#7a3d00' })}>Понятно</Text>
