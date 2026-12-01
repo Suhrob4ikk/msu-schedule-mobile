@@ -353,49 +353,51 @@ export default function CompareScreen() {
           <Card k={k}>
             <Txt t="titleCard" color={k.text}>{commonLabel(grid.commonFree)}</Txt>
 
-            {/* Номера пар */}
+            {/* Как на сайте (1 дек 2026, владелец: «дни и пары поменяй местами»): дни — столбцы сверху, пары — строки слева */}
             <View style={{ flexDirection: 'row', marginTop: 12, marginBottom: 4 }}>
-              <View style={{ width: 32 }} />
-              {PAIRS.map(p => (
-                <View key={p} style={{ flex: 1, alignItems: 'center' }}>
-                  <Txt t="captionStrong" color={k.text}>{p}</Txt>
-                  <Txt t="caption" color={k.textSecondary} maxFontSizeMultiplier={1.3}>{PAIR_TIMES[p][0]}</Txt>
-                </View>
-              ))}
+              <View style={{ width: 44 }} />
+              {grid.days.map(day => {
+                const today = which === 'this' && day === todayDay;
+                const iso = addDaysIso(ws, Math.max(0, Object.keys(DAY_SHORT).indexOf(day)));
+                return (
+                  <View key={day} style={{ flex: 1, alignItems: 'center' }}>
+                    <Txt t="captionStrong" color={today ? k.accentText : k.text}>{DAY_SHORT[day]}</Txt>
+                    <Txt t="caption" color={today ? k.accentText : k.textSecondary} maxFontSizeMultiplier={1.3}>{Number(iso.slice(8, 10))}</Txt>
+                  </View>
+                );
+              })}
             </View>
 
-            {grid.days.map(day => {
-              const today = which === 'this' && day === todayDay;
-              return (
-                <View key={day} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-                  <View style={{ width: 32 }}>
-                    <Txt t="labelStrong" color={today ? k.accentText : k.text}>{DAY_SHORT[day]}</Txt>
-                  </View>
-                  {PAIRS.map(p => {
-                    const kind = grid.cell(day, p);
-                    const c = cellColors(kind, k);
-                    const sel = picked?.day === day && picked.pair === p;
-                    return (
-                      <Pressable
-                        key={p}
-                        onPress={() => { Haptics.selectionAsync(); setPicked(sel ? null : { day, pair: p }); }}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: sel }}
-                        accessibilityLabel={`${slotTitle(day, p, PAIR_TIMES)}: ${myShort} — ${slotLine(ready!.mine, day, p)}, ${otherShort} — ${slotLine(ready!.theirs, day, p)}`}
-                        style={{ flex: 1, paddingHorizontal: 2 }}
-                      >
-                        <View
-                          style={{
-                            aspectRatio: 1, borderRadius: 8, backgroundColor: c.bg,
-                            borderWidth: sel ? 2 : 1, borderColor: sel ? k.text : c.fg,
-                          }}
-                        />
-                      </Pressable>
-                    );
-                  })}
+            {PAIRS.map(p => (
+              <View key={p} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                <View style={{ width: 44 }}>
+                  <Txt t="labelStrong" color={k.text}>{p}</Txt>
+                  <Txt t="caption" color={k.textSecondary} maxFontSizeMultiplier={1.3}>{PAIR_TIMES[p][0]}</Txt>
                 </View>
-              );
-            })}
+                {grid.days.map(day => {
+                  const kind = grid.cell(day, p);
+                  const c = cellColors(kind, k);
+                  const sel = picked?.day === day && picked.pair === p;
+                  return (
+                    <Pressable
+                      key={day}
+                      onPress={() => { Haptics.selectionAsync(); setPicked(sel ? null : { day, pair: p }); }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: sel }}
+                      accessibilityLabel={`${slotTitle(day, p, PAIR_TIMES)}: ${myShort} — ${slotLine(ready!.mine, day, p)}, ${otherShort} — ${slotLine(ready!.theirs, day, p)}`}
+                      style={{ flex: 1, paddingHorizontal: 2 }}
+                    >
+                      <View
+                        style={{
+                          aspectRatio: 1, borderRadius: 8, backgroundColor: c.bg,
+                          borderWidth: sel ? 2 : 1, borderColor: sel ? k.text : c.fg,
+                        }}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
 
             {/* Что в выбранной клетке */}
             {picked && ready && (
