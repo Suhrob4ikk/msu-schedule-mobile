@@ -43,7 +43,7 @@ import {
 import TestModeSheet from '../TestModeSheet';
 import { myDeviceId, unreadInfo } from '../devMessages';
 import { StreakAvatar, StreakInline, StreakSheetHost } from '../streak/FlameChip';
-import { noteStreakHit } from '../streak/streak';
+import { noteStreakHit, useStreak } from '../streak/streak';
 
 // Источник — app.json → expo.extra.webUrl (та же логика, что и API_BASE в src/api.ts)
 const WEB_URL =
@@ -245,6 +245,15 @@ export default function ProfileScreen() {
 
   const [groups, setGroups] = useState<Group[]>([]);
   const [testOpen, setTestOpen] = useState(false);
+  // «Тестовый режим» — 7 быстрых нажатий на версию внизу, только у владельца (2 дек 2026: «попроще, чем 15 секунд держать» и «чтобы только для меня»)
+  const testTaps = useRef<number[]>([]);
+  const isOwner = !!useStreak()?.owner;   // только на устройствах владельца (панель /dev → «Мои устройства»), у студентов нажатия ничего не делают
+  const onVersionTap = () => {
+    if (!isOwner) return;
+    const now = Date.now();
+    testTaps.current = [...testTaps.current.filter(t => now - t < 3000), now];
+    if (testTaps.current.length >= 7) { testTaps.current = []; setTestOpen(true); }
+  };
   const [name, setName] = useState('');
   const [groupId, setGroupId] = useState<number | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -469,9 +478,9 @@ export default function ProfileScreen() {
           {/* Ссылку «Режим разработчика» убрали совсем (владелец, 9 ноя 2026): панель — по прямому адресу сайта /dev */}
           <Txt t="smallSemi" color={k.text}>МГУ Душанбе · Расписание</Txt>
           <Txt t="small" color={k.textSecondary}>Данные с msu.tj</Txt>
-          {/* Долгое нажатие на версию (15 с, чтобы студент не открыл случайно) — «Тестовый режим» (праздники и огонёк, src/TestModeSheet.tsx) */}
+          {/* 7 быстрых нажатий на версию (за 3 с) — «Тестовый режим» (праздники и огонёк, src/TestModeSheet.tsx); до 2 дек 2026 — удержание 15 с */}
           {VERSION ? (
-            <Pressable onLongPress={() => setTestOpen(true)} delayLongPress={15000} accessibilityRole="text">
+            <Pressable onPress={onVersionTap} accessibilityRole="text">
               <Txt t="small" color={k.textSecondary} numberOfLines={1}>v{VERSION}{otaLabel() ? ` · ${otaLabel()}` : ''}</Txt>
             </Pressable>
           ) : null}
