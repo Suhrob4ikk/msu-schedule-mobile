@@ -135,7 +135,8 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null }: {
     >
       {/* «Волна» — под содержимым, первым ребёнком (приз, src/prizes/FocusPrizes.tsx) */}
       {wave && <LiveWave from={focus.progressFrom!} to={focus.targetAt!} />}
-      {!filled && <HolidayFrost radius={RADIUS.lg} />}
+      {/* иней и на идущей паре — светлый на заливке (2 дек 2026, владелец: «хочу так же с узорами») */}
+      <HolidayFrost radius={RADIUS.lg} light={filled} />
       <HolidayCardDeco place="focus" radius={RADIUS.lg} />
       {/* 1. Пилюля и отсчёт */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 6 }}>

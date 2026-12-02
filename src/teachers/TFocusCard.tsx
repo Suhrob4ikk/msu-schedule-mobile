@@ -14,6 +14,7 @@ import { leftParts, roomLines } from '../schedule/state';
 import { TFocus, focusA11y } from './state';
 import { GroupChips } from './TLessonRow';
 import { openRoomFromTeacher } from './ui';
+import { HolidayFrost } from '../holiday/HolidayDecor';
 
 const TICK_MS = 30_000;
 
@@ -58,6 +59,8 @@ function TFocusCard({ focus, k, onExpire }: { focus: TFocus; k: Tokens; onExpire
         overflow: 'hidden',
       }}
     >
+      {/* иней по углам в Новый год — как у группы и на сайте (2 дек 2026) */}
+      <HolidayFrost radius={RADIUS.lg} light={filled} />
       {/* 1. Пилюля и отсчёт — они же озвучивают карточку одной фразой */}
       <View
         accessible
