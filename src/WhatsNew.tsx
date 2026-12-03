@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { FONT } from './schedule/tokens';
 import { useStreak } from './streak/streak';
-import { SLIDES, WHATS_NEW_ID, WHATS_NEW_SEEN_KEY, daysWordRu, progressLine, type Pic } from './whatsNewSlides';
+import { SLIDES, WHATS_NEW_ID, WHATS_NEW_SEEN_KEY, daysWordRu, isNewcomer, progressLine, type Pic } from './whatsNewSlides';
 
 const LAST = SLIDES.length;
 /** Каждая история идёт сама 10 с (владелец 9 ноя 2026). Нажатие в середине — пауза и снова дальше, у правого края —
@@ -152,8 +152,13 @@ export default function WhatsNew() {
     let alive = true;
     const t = setTimeout(async () => {
       try {
-        const [[, gid], [, seen]] = await AsyncStorage.multiGet(['selected_group_id', WHATS_NEW_SEEN_KEY]);
-        if (alive && gid && seen !== WHATS_NEW_ID) setI(0);
+        const [[, gid], [, seen], [, rawDays]] = await AsyncStorage.multiGet(['selected_group_id', WHATS_NEW_SEEN_KEY, 'streak_days']);
+        if (!alive || !gid || seen === WHATS_NEW_ID) return;
+        // новичку — не показывать: это новости для тех, кто пользовался приложением раньше
+        let days: string[] = [];
+        try { days = rawDays ? JSON.parse(rawDays) : []; } catch { /* битая запись — как новичок */ }
+        if (isNewcomer(days)) { await AsyncStorage.setItem(WHATS_NEW_SEEN_KEY, WHATS_NEW_ID); return; }
+        setI(0);
       } catch { /* нет хранилища */ }
     }, 2500);
     return () => { alive = false; clearTimeout(t); };

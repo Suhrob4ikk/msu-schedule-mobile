@@ -3,6 +3,13 @@
  * Показ — src/WhatsNew.tsx (файл назван иначе: на Windows whatsNew.ts и WhatsNew.tsx — одно имя): один раз на выпуск, когда огонёк виден человеку; снова — Кабинет → «Что нового».
  */
 export const WHATS_NEW_ID = "2026-11-streak";
+/** Выпуск — для тех, кто заходил ДО него. Первый заход в этот день и позже — новичок: сторис не показываются, отметка
+ *  «видел» ставится молча (владелец, 3 дек 2026: «Что нового» видели и только что зарегистрированные). Как на сайте. */
+export const WHATS_NEW_FOR_BEFORE = "2026-11-12";
+export function isNewcomer(days: string[]): boolean {
+  const first = days.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0];
+  return !first || first >= WHATS_NEW_FOR_BEFORE;
+}
 export const WHATS_NEW_SEEN_KEY = "whats_new_seen";
 
 export type Pic = "tab" | "notes" | "code" | "vote" | "early" | "prizes" | "term" | "names" | "chat" | "widget";
