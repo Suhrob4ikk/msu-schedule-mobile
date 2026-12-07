@@ -33,7 +33,7 @@ import { badgeText } from '../src/notifications/state';
 import { mondayOf } from '../src/teachers/state';
 import UpdateBanner from '../src/UpdateBanner';
 import HolidayParticles from '../src/holiday/HolidayParticles';
-import WinterWorkshop, { WORKSHOP_LIFT, useWorkshopOn } from '../src/holiday/WinterWorkshop';
+import WinterWorkshop from '../src/holiday/WinterWorkshop';
 import { refreshHoliday, refreshSiteFlags } from '../src/holiday/holidays';
 import { noteStreakScreen, noteStreakVisit } from '../src/streak/streak';
 import { StreakTabBadge } from '../src/streak/FlameChip';
@@ -345,9 +345,6 @@ function AppTabs() {
     return () => sub.remove();
   }, []);
 
-  // зимняя мастерская: экраны ниже на высоту сугроба, чтобы он ничего не закрывал (src/holiday/WinterWorkshop.tsx)
-  const workshop = useWorkshopOn();
-
   if (!ready) return null;
 
   if (needsOnboarding) {
@@ -385,7 +382,6 @@ function AppTabs() {
           headerStyle: { backgroundColor: C.primary },
           headerTintColor: C.primaryFg,
           headerTitleStyle: { fontFamily: FONT[700] },
-          sceneStyle: workshop ? { paddingBottom: WORKSHOP_LIFT, backgroundColor: C.bg } : undefined,
         }}
       >
         <Tabs.Screen

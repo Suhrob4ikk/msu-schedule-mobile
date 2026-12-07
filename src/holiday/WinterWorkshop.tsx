@@ -4,8 +4,8 @@
  * снежинка — меню: «Лепить» (галерея, Классик бесплатно, остальные за монеты) и «Убрать» (провести по снегу,
  * приезжает снегоуборщик). Цены — SHOP в backend services/streak_rules.py; покупку проверяет сервер (buyItem).
  * Слепленный снеговик — только на этом телефоне (AsyncStorage winter_ws). Видна, пока зима, есть кошелёк с сервера и
- * не выключено «Праздничное оформление» / «Снег и снеговик» (useWorkshopOn). На время мастерской экраны становятся
- * ниже на WORKSHOP_LIFT (sceneStyle в app/_layout.tsx) — сугроб ничего не закрывает.
+ * не выключено «Праздничное оформление» / «Снег и снеговик» (useWorkshopOn). Слой прозрачный, лежит поверх экрана, как
+ * на сайте; у прокрутки экранов и плавающих кнопок — запас useWorkshopLift(), сугроб экрана (HolidayNavDeco) прячется.
  */
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, PanResponder, Pressable, useWindowDimensions, View } from 'react-native';
@@ -24,8 +24,8 @@ const PRICES: Partial<Record<FigureId, number>> = { polar: 100, pom: 100, frost:
 const WS_KEY = 'winter_ws';
 const TAB_H = 60;              // высота нижнего меню (tabBarStyle в app/_layout.tsx)
 /** На столько поднимаются экраны и плавающие карточки, пока видна мастерская. */
-export const WORKSHOP_LIFT = 44;
-const DRIFT_H = 30;
+export const WORKSHOP_LIFT = 48;
+const DRIFT_H = 22;
 const ZONES = 6;
 const REVEAL_MS = 1100;
 const TRUCK_W = 92, TRUCK_H = 36, DRIVE_MS = 4700;
@@ -37,6 +37,9 @@ export function useWorkshopOn(): boolean {
   const st = useStreak();
   return winter && !!st?.wallet;
 }
+
+/** Запас снизу у прокрутки и плавающих кнопок экранов, пока видна мастерская (как margin-bottom у .t-main на сайте). */
+export function useWorkshopLift(): number { return useWorkshopOn() ? WORKSHOP_LIFT : 0; }
 
 /** Какие окна мастерской открыты — пока открыто окно лепки или уборки, карточки над меню прячутся (как на сайте). */
 let panelOpen = false;
@@ -216,8 +219,10 @@ function Workshop() {
     Animated.timing(truckX, { toValue: W, duration: DRIVE_MS, easing: Easing.linear, useNativeDriver: true }).start(() => finish());
   }
 
-  const fg = k.mode === 'light' ? '#2E4A66' : '#E8F3FF';
-  const glass = k.mode === 'light' ? 'rgba(255,255,255,0.92)' : 'rgba(28,36,48,0.92)';
+  // как на сайте: кнопки — карточки цвета поверхности, значки цветом акцента (.t-winter-access, .t-winter-menu)
+  const fg = k.accentText;
+  const glass = k.surface;
+  const ice = k.mode === 'light' ? 'rgba(46,74,102,0.35)' : 'rgba(200,225,255,0.35)';
   const bottom = TAB_H;
   const price = PRICES[choice] ?? 0;
 
@@ -233,12 +238,8 @@ function Workshop() {
               </View>
             </View>
           ))}
-          {areas.map(z => (
-            <View key={`a${z}`} style={{ position: 'absolute', left: z * zoneW + 2, width: zoneW - 4, bottom: 2, height: DRIFT_H - 4, borderRadius: 10,
-              borderWidth: 2, borderColor: k.accent, backgroundColor: 'rgba(80,150,255,0.16)' }} />
-          ))}
           {driving && (
-            <Animated.View style={{ position: 'absolute', left: 0, bottom: -2, width: TRUCK_W, height: TRUCK_H, transform: [{ translateX: truckX }] }}>
+            <Animated.View style={{ position: 'absolute', left: 0, bottom: -6, width: TRUCK_W, height: TRUCK_H, transform: [{ translateX: truckX }] }}>
               <SvgXml xml={WINTER_TRUCK} width={TRUCK_W} height={TRUCK_H} />
             </Animated.View>
           )}
@@ -246,15 +247,15 @@ function Workshop() {
 
         {figure && panel !== 'result' && (
           <Pressable onPress={greet} disabled={driving || panel === 'select'} accessibilityRole="button" accessibilityLabel="Поприветствовать снеговика"
-            style={{ position: 'absolute', left: 10, bottom: 2, width: 40, height: 54 }}>
-            <Animated.View style={{ width: 40, height: 54, transformOrigin: 'bottom',
+            style={{ position: 'absolute', left: 6, bottom: 2, width: 30, height: 40 }}>
+            <Animated.View style={{ width: 30, height: 40, transformOrigin: 'bottom',
               transform: [{ rotate: sway.interpolate({ inputRange: [0, 0.23, 0.53, 1], outputRange: ['0deg', '-10deg', '6deg', '0deg'] }) }] }}>
-              <SvgXml xml={figXml(figure, 3, 'standing')} width={40} height={54} />
+              <SvgXml xml={figXml(figure, 3, 'standing')} width={30} height={40} />
             </Animated.View>
-            <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -2, top: -8, opacity: flakes.interpolate({ inputRange: [0, 0.32, 1], outputRange: [0, 1, 0] }),
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -7, top: -22, opacity: flakes.interpolate({ inputRange: [0, 0.32, 1], outputRange: [0, 1, 0] }),
               transform: [{ translateY: flakes.interpolate({ inputRange: [0, 1], outputRange: [7, -6] }) }] }}>
               <Svg width={44} height={32} viewBox="0 0 44 32">
-                <Path d="M9 12v8m-4-4h8M22 4v6m-3-3h6m9 11v8m-4-4h8" stroke="#FFFFFF" strokeWidth={1.8} strokeLinecap="round" />
+                <Path d="M9 12v8m-4-4h8M22 4v6m-3-3h6m9 11v8m-4-4h8" stroke={fg} strokeWidth={1.65} strokeLinecap="round" />
               </Svg>
             </Animated.View>
           </Pressable>
@@ -263,8 +264,8 @@ function Workshop() {
         {!driving && panel !== 'select' && (
           <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); open(panel ? null : 'menu'); }} hitSlop={6}
             accessibilityRole="button" accessibilityLabel="Зимняя мастерская" accessibilityState={{ expanded: !!panel }}
-            style={{ position: 'absolute', right: 10, bottom: 6, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: glass, borderWidth: 1, borderColor: k.border }}>
+            style={{ position: 'absolute', right: 6, bottom: 2, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: glass, borderWidth: 1, borderColor: k.border, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 4, elevation: 3 }}>
             <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
               <Path d="M12 2v20m-8.7-5 17.4-10m-17.4 0 17.4 10M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.5L7 6m10 12-1-3.5 4-.5M4 14l4 .5L7 18m10-12-1 3.5 4 .5"
                 stroke={fg} strokeWidth={1.65} strokeLinecap="round" />
@@ -273,7 +274,8 @@ function Workshop() {
         )}
 
         {panel === 'menu' && (
-          <View style={{ position: 'absolute', right: 54, bottom: 4, flexDirection: 'row', columnGap: 8 }}>
+          <View style={{ position: 'absolute', right: 56, bottom: 0, flexDirection: 'row', columnGap: 3, padding: 3, borderRadius: 14,
+            backgroundColor: glass, borderWidth: 1, borderColor: k.border, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, elevation: 6 }}>
             <MenuButton label="Лепить" hint="Лепить снеговика" k={k} glass={glass} onPress={() => open('figures')}>
               <Path d="M8.2 7h7.6M9.5 7V3h5v4M8 14.3l-3-2m11 2 3-2" stroke={fg} strokeWidth={1.6} strokeLinecap="round" fill="none" />
               <Circle cx={12} cy={10.5} r={3.5} stroke={fg} strokeWidth={1.6} fill="none" />
@@ -287,22 +289,32 @@ function Workshop() {
 
         {panel === 'select' && (
           <View {...pan.panHandlers} accessibilityLabel="Участки на сугробе"
-            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: WORKSHOP_LIFT }} />
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, flexDirection: 'row' }}>
+            {/* как .t-winter-brush на сайте: шесть колонок, линия снизу, выбранная — залита и обведена */}
+            {Array.from({ length: ZONES }, (_, z) => {
+              const sel = areas.includes(z), ok = usable(z);
+              return (
+                <View key={z} pointerEvents="none" style={{ flex: 1, borderBottomWidth: ok ? 2 : 0, borderBottomColor: ice,
+                  borderLeftWidth: z ? 1 : 0, borderLeftColor: ice,
+                  ...(sel ? { backgroundColor: 'rgba(120,170,255,0.15)', borderWidth: 2, borderColor: k.accentText } : null) }} />
+              );
+            })}
+          </View>
         )}
       </View>
 
       {panel === 'select' && (
-        <View style={{ position: 'absolute', left: 12, right: 12, bottom: bottom + WORKSHOP_LIFT + 8, zIndex: 60, elevation: 60, flexDirection: 'row', alignItems: 'center', columnGap: 8,
-          padding: 8, paddingLeft: 14, borderRadius: 16, backgroundColor: k.surface, borderWidth: 1, borderColor: k.border,
+        <View style={{ position: 'absolute', right: 6, bottom: bottom + WORKSHOP_LIFT + 4, zIndex: 60, elevation: 60, flexDirection: 'row', alignItems: 'center', columnGap: 4,
+          padding: 4, paddingLeft: 12, borderRadius: 14, backgroundColor: k.surface, borderWidth: 1, borderColor: k.border,
           shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12 }}>
-          <Txt t="small" color={k.text} style={{ flex: 1 }} accessibilityLiveRegion="polite">
+          <Txt t="small" color={k.text} accessibilityLiveRegion="polite">
             {removesFigure ? 'Снеговик тоже будет убран' : areas.length ? 'Снег выбран' : 'Проведите по снегу'}
           </Txt>
-          <Pressable onPress={() => open(null)} style={{ minHeight: 40, paddingHorizontal: 12, justifyContent: 'center' }} accessibilityRole="button">
+          <Pressable onPress={() => open(null)} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }} accessibilityRole="button">
             <Txt t="labelStrong" color={k.textSecondary}>Отмена</Txt>
           </Pressable>
           <Pressable onPress={clearSelected} disabled={!areas.length} accessibilityRole="button" accessibilityState={{ disabled: !areas.length }}
-            style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center', backgroundColor: areas.length ? k.accent : k.surface2 }}>
+            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10, justifyContent: 'center', backgroundColor: areas.length ? k.accent : k.surface2 }}>
             <Txt t="labelStrong" color={areas.length ? k.onAccent : k.textSecondary}>Убрать</Txt>
           </Pressable>
         </View>
@@ -381,15 +393,15 @@ function Workshop() {
   );
 }
 
-function MenuButton({ label, hint, k, glass, disabled, onPress, children }: {
-  label: string; hint: string; k: ReturnType<typeof useTokens>; glass: string; disabled?: boolean; onPress: () => void; children: React.ReactNode;
+function MenuButton({ hint, k, disabled, onPress, children }: {
+  label?: string; hint: string; k: ReturnType<typeof useTokens>; glass?: string; disabled?: boolean; onPress: () => void; children: React.ReactNode;
 }) {
+  // только значок, как на сайте; подпись — для экранного диктора
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={hint} accessibilityState={{ disabled: !!disabled }}
-      style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6, height: 38, paddingHorizontal: 12, borderRadius: 19,
-        backgroundColor: glass, borderWidth: 1, borderColor: k.border, opacity: disabled ? 0.45 : 1 }}>
-      <Svg width={20} height={20} viewBox="0 0 24 24">{children}</Svg>
-      <Txt t="labelStrong" color={k.text}>{label}</Txt>
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: pressed ? k.surface2 : 'transparent', opacity: disabled ? 0.45 : 1 })}>
+      <Svg width={22} height={22} viewBox="0 0 24 24">{children}</Svg>
     </Pressable>
   );
 }

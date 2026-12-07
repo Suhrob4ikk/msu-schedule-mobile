@@ -7,6 +7,7 @@
  * Данные — сначала кэш (общий с полной синхронизацией), потом сеть. Статусы
  * строк считаются на телефоне из кэша расписаний педагогов (data.ts).
  */
+import { useWorkshopLift } from '../holiday/WinterWorkshop';
 import { useLastFetchOk } from '../api';
 import { HolidayBackdrop, HolidayGarland, HolidayNavDeco, useDecor } from '../holiday/HolidayDecor';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -49,6 +50,7 @@ function Overline({ k, children }: { k: Tokens; children: string }) {
 }
 
 export default function TeachersScreen() {
+  const wsLift = useWorkshopLift();   // сугроб мастерской над меню
   const k = useTokens();
   const { mode } = useThemeMode();
   const insets = useSafeAreaInsets();
@@ -389,7 +391,7 @@ export default function TeachersScreen() {
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingLeft: GUTTER, paddingRight: showRail ? GUTTER + 16 : GUTTER, paddingTop: 4, paddingBottom: 24 }}
+          contentContainerStyle={{ paddingLeft: GUTTER, paddingRight: showRail ? GUTTER + 16 : GUTTER, paddingTop: 4, paddingBottom: 24 + wsLift }}
           stickyHeaderIndices={sticky}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"

@@ -6,6 +6,7 @@
  * после последней пары педагога — сразу следующая, если она опубликована
  * (как в «Расписании», решение владельца). Данные — кэш, потом сеть.
  */
+import { useWorkshopLift } from '../holiday/WinterWorkshop';
 import { useLastFetchOk } from '../api';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -81,6 +82,7 @@ export default function TeacherScreen({ teacher, k, weeksAll, onBack }: {
   weeksAll: WeekOption[] | null;
   onBack: () => void;
 }) {
+  const wsLift = useWorkshopLift();   // сугроб мастерской над меню
   const insets = useSafeAreaInsets();
   const { isOnline, isSyncing, lastSyncTime } = useSyncStatus();
   const lastOk = useLastFetchOk();   // «обновлено» — и по последнему удачному ответу сервера
@@ -427,7 +429,7 @@ export default function TeacherScreen({ teacher, k, weeksAll, onBack }: {
       <Animated.ScrollView
         ref={scrollRef as React.Ref<any>}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 24 + wsLift }}
         onLayout={e => { viewportH.current = e.nativeEvent.layout.height; requestAnimationFrame(tryInitialScroll); }}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true, listener: onScroll })}
         onScrollBeginDrag={() => { lockRef.current = false; }}

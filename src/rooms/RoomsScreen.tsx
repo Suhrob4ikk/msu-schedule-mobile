@@ -7,6 +7,7 @@
  * собирается день каждой аудитории (state.ts). Сначала кэш (ключи
  * cache_rooms_<день>_<пара>_<неделя>, их же заполняет bulk-sync), потом сеть.
  */
+import { useWorkshopLift } from '../holiday/WinterWorkshop';
 import { useLastFetchOk } from '../api';
 import { HolidayBackdrop, HolidayNavDeco } from '../holiday/HolidayDecor';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -132,6 +133,7 @@ function Empty({ k, icon, title, text, action, onAction }: {
 
 
 export default function RoomsScreenNew() {
+  const wsLift = useWorkshopLift();   // сугроб мастерской над меню
   const k = useTokens();
   const { mode } = useThemeMode();
   const insets = useSafeAreaInsets();
@@ -479,7 +481,7 @@ export default function RoomsScreenNew() {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 24 + wsLift }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={k.accentText} colors={[k.accent]} progressBackgroundColor={k.surface} />

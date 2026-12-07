@@ -4,6 +4,7 @@
  * (`HolidayNavDeco`), шапочка над активной вкладкой (`HolidayHat`), орнамент у дня недели (`HolidayOrn`),
  * иней в нижних углах карточки «Следующая пара» (`HolidayFrost`). Нажатия не ловят. Без праздника — ничего.
  */
+import { useWorkshopOn } from './WinterWorkshop';
 import { memo } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -51,7 +52,8 @@ export const HolidayGarland = memo(function HolidayGarland() {
 /** Сугроб / трава / лента над нижним меню. bottom — высота меню. */
 export const HolidayNavDeco = memo(function HolidayNavDeco({ bottom }: { bottom: number }) {
   const d = useDecor();
-  if (!d) return null;
+  const ws = useWorkshopOn();   // зимой там свой сугроб — мастерская (как .t-bottom::before на сайте)
+  if (!d || ws) return null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: bottom - 1, height: 26, zIndex: 30, elevation: 30 }}>
       <Strip xml={d.nav} height={26} />

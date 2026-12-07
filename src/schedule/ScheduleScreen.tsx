@@ -7,6 +7,7 @@
  * «Что идёт сейчас» считается на телефоне (state.ts) — без сети и без
  * запросов /schedule/now.
  */
+import { useWorkshopLift } from '../holiday/WinterWorkshop';
 import { useLastFetchOk } from '../api';
 import { onNotesSynced } from '../cloudNotes';
 import { REMINDER_LIFT, useNamesReminderShown } from '../names/NamesReminder';
@@ -716,7 +717,8 @@ export default function ScheduleScreenNew() {
   const todayIdx = rel === 'current' ? days.findIndex(d => d.date === isoOf(now)) : -1;
   const showToday = todayIdx >= 0 && visibleDay !== todayIdx && !showThisWeek;
   // Место под плавающие кнопки внизу, чтобы они не закрывали последнюю пару
-  const floatPad = showMyGroup ? TOUCH_MIN + 12 : 0;
+  const wsLift = useWorkshopLift();   // сугроб мастерской над меню
+  const floatPad = (showMyGroup ? TOUCH_MIN + 12 : 0) + wsLift;
 
   return (
     <View style={{ flex: 1, backgroundColor: k.bg }}>
@@ -846,7 +848,7 @@ export default function ScheduleScreenNew() {
         <View
           pointerEvents="box-none"
           style={{
-            position: 'absolute', left: 0, right: 0, bottom: 12 + fnLift, paddingHorizontal: GUTTER,
+            position: 'absolute', left: 0, right: 0, bottom: 12 + fnLift + wsLift, paddingHorizontal: GUTTER,
             flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 8, rowGap: 8,
           }}
         >

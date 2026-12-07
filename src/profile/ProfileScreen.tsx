@@ -4,6 +4,7 @@
  * одногруппников, подвал. Прежний экран удалён; его последняя версия — в git
  * по метке before-cleanup.
  */
+import { useWorkshopLift } from '../holiday/WinterWorkshop';
 import { useLastFetchOk } from '../api';
 import { otaLabel } from '../otaUpdates';
 import { useEarlyAccess } from '../newFeatures';
@@ -232,6 +233,7 @@ function Plaque({ k, text }: { k: Tokens; text: string }) {
 // ─── Экран ───────────────────────────────────────────────────────────────────
 
 export default function ProfileScreen() {
+  const wsLift = useWorkshopLift();   // сугроб мастерской над меню
   const k = useTokens();
   const { mode } = useThemeMode();
   const appearance = useAppearanceSettings();
@@ -379,7 +381,7 @@ export default function ProfileScreen() {
       <ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 24 + wsLift }}
       >
         {/* Профиль */}
         {noGroup
