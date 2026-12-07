@@ -51,8 +51,8 @@ export const BASE_THEMES: Record<BaseMode, BaseTheme> = {
     typeLectureText: '#8CCBFF',
     typePracticeBg: '#2B2350',
     typePracticeText: '#C7B8FF',
-    typeExamBg: '#47220F',
-    typeExamText: '#FFB27A',
+    typeExamBg: '#4A1518',
+    typeExamText: '#FF9A9C',
     statusOnline: '#4ADE80',
     statusSync: '#FACC15',
     statusOffline: '#FF8A80',
@@ -78,8 +78,8 @@ export const BASE_THEMES: Record<BaseMode, BaseTheme> = {
     typeLectureText: '#0B5A8C',
     typePracticeBg: '#ECE7FF',
     typePracticeText: '#5534C2',
-    typeExamBg: '#FFE7D6',
-    typeExamText: '#A33F00',
+    typeExamBg: '#FFE1E1',
+    typeExamText: '#B3141C',
     statusOnline: '#15803D',
     statusSync: '#8A5A00',
     statusOffline: '#B42318',
@@ -105,8 +105,8 @@ export const BASE_THEMES: Record<BaseMode, BaseTheme> = {
     typeLectureText: '#8CCBFF',
     typePracticeBg: '#2B2350',
     typePracticeText: '#C7B8FF',
-    typeExamBg: '#47220F',
-    typeExamText: '#FFB27A',
+    typeExamBg: '#4A1518',
+    typeExamText: '#FF9A9C',
     statusOnline: '#4ADE80',
     statusSync: '#FACC15',
     statusOffline: '#FF8A80',
@@ -239,7 +239,7 @@ export const ACCENT_PRESETS: { id: AccentPresetId; name: string; hex: string }[]
 
 // ─── Оттенки типов занятий ─────────────────────────────────────────────────
 
-export type ShadeId = 'sky' | 'lilac' | 'amber' | 'mint';
+export type ShadeId = 'sky' | 'lilac' | 'amber' | 'mint' | 'red';
 export type LessonTypeKey = 'lecture' | 'practice' | 'exam';
 
 export interface ShadePair { bg: string; text: string }
@@ -249,6 +249,7 @@ export const TYPE_SHADES: { id: ShadeId; name: string; hex: string }[] = [
   { id: 'lilac', name: 'сиреневый', hex: '#9B87F5' },
   { id: 'amber', name: 'янтарный', hex: '#FF9640' },
   { id: 'mint', name: 'мятный', hex: '#2EC48A' },
+  { id: 'red', name: 'красный', hex: '#EF4444' },
 ];
 
 /** Пары «фон / текст» из таблицы ТЗ для трёх готовых оттенков. */
@@ -267,6 +268,11 @@ const SHADE_TABLE: Partial<Record<ShadeId, Record<BaseMode, ShadePair>>> = {
     dark: { bg: '#47220F', text: '#FFB27A' },
     light: { bg: '#FFE7D6', text: '#A33F00' },
     black: { bg: '#47220F', text: '#FFB27A' },
+  },
+  red: {
+    dark: { bg: '#4A1518', text: '#FF9A9C' },
+    light: { bg: '#FFE1E1', text: '#B3141C' },
+    black: { bg: '#4A1518', text: '#FF9A9C' },
   },
 };
 
@@ -329,7 +335,9 @@ export type Tokens = BaseTheme & AccentTokens & DensityTokens;
 
 export type TypeShades = Record<LessonTypeKey, ShadeChoice>;
 
-export const DEFAULT_TYPES: Record<LessonTypeKey, ShadeId> = { lecture: 'sky', practice: 'lilac', exam: 'amber' };
+// Экзамен и зачёт по умолчанию — красные (7 дек 2026, владелец; было 'amber', как на сайте). Сохранённый 'amber' без
+// examRed в ключе appearance — прежнее умолчание, читается как красный (parseAppearance).
+export const DEFAULT_TYPES: Record<LessonTypeKey, ShadeId> = { lecture: 'sky', practice: 'lilac', exam: 'red' };
 
 // Пересчёт один раз на набор настроек — ТЗ: «пересчитывать при смене цвета
 // или темы и кешировать».

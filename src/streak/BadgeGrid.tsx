@@ -9,7 +9,9 @@ import { Animated, Easing, Pressable, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import type { Tokens } from '../schedule/tokens';
 import { Txt } from '../schedule/ui';
-import { ACHIEVEMENTS, PRIZE_NAMES, fmtDay, type AchDef } from './achievements';
+import { ACHIEVEMENTS, ACH_COINS, PRIZE_NAMES, fmtDay, type AchDef } from './achievements';
+import Coin from './Coin';
+import { coinsWord } from './streak';
 import type { AchProgress } from './streak';
 
 type Shape = { p: string } | { c: [number, number, number] } | { r: [number, number, number, number, number] };
@@ -27,6 +29,7 @@ const IC: Record<string, Shape[]> = {
   d100: [{ p: 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z' }],
   term: [{ p: 'M5 21V4M5 4h12l-2.5 4L17 12H5' }],
   zero: [{ p: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' }],
+  snowmen: [{ c: [12, 16.5, 4.5] }, { c: [12, 8, 3.2] }, { p: 'M7.5 14 4 11.5M16.5 14l3.5-2.5' }],
 };
 
 export interface AchItem extends AchDef { got: string | null; cur?: number; goal?: number }
@@ -129,6 +132,12 @@ export default function BadgeGrid({ list, k }: { list: AchItem[]; k: Tokens }) {
                   <View style={{ height: 8, borderRadius: 4, backgroundColor: k.surface2, overflow: 'hidden' }}>
                     <View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, ((a.cur ?? 0) / a.goal) * 100)}%`, backgroundColor: k.accent }} />
                   </View>
+                </View>
+              ) : null}
+              {ACH_COINS[a.id] && !hidden ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6 }}>
+                  <Coin size={18} />
+                  <Txt t="labelStrong" color={k.text}>Награда: {ACH_COINS[a.id]} {coinsWord(ACH_COINS[a.id])}</Txt>
                 </View>
               ) : null}
               {a.prize && !hidden ? (

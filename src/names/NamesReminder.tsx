@@ -6,6 +6,7 @@
  * до следующего понедельника; закрытая шторка — нет (просьба владельца 8 окт 2026).
  * Пока строка видна, плавающие кнопки экранов («К сегодня»…) поднимаются над ней — useNamesReminderShown().
  */
+import { WORKSHOP_LIFT, useWorkshopOn, useWorkshopPanelOpen } from '../holiday/WinterWorkshop';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { useNotifCardShown } from '../notifications/NotifBanner';
@@ -36,6 +37,8 @@ export function useNamesReminderShown(): boolean {
 }
 
 export default function NamesReminder() {
+  const wsLift = useWorkshopOn() ? WORKSHOP_LIFT : 0;   // над сугробом мастерской
+  const wsPanel = useWorkshopPanelOpen();
   const k = useTokens();
   const pathname = usePathname();
   const data = useFullNames();
@@ -80,13 +83,13 @@ export default function NamesReminder() {
   useEffect(() => { setShown(visible); }, [visible]);
   useEffect(() => () => setShown(false), []);
 
-  if (!data || closed || hiddenHere || (notifCard && !sheet) || (ask.length === 0 && !sheet)) return null;
+  if (!data || closed || hiddenHere || (wsPanel && !sheet) || (notifCard && !sheet) || (ask.length === 0 && !sheet)) return null;
   const n = ask.length;
 
   return (
     <>
       {n > 0 ? (
-        <View style={{ position: 'absolute', left: 12, right: 12, bottom: 72, zIndex: 40, elevation: 8, flexDirection: 'row', alignItems: 'center',
+        <View style={{ position: 'absolute', left: 12, right: 12, bottom: 72 + wsLift, zIndex: 40, elevation: 8, flexDirection: 'row', alignItems: 'center',
           borderRadius: 14, backgroundColor: k.surface, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}>
           <View style={{ ...StyleFill, borderRadius: 14, backgroundColor: k.accentSoft }} pointerEvents="none" />
           <Pressable onPress={() => setSheet(true)} accessibilityRole="button"

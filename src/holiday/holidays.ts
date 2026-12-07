@@ -55,6 +55,10 @@ export const SITE_WEATHER_KEY = 'site_weather';
 /** «1» — владелец включил новогоднее оформление раньше 15 декабря (/dev, 30 ноя 2026; действует 1 ноя – 14 дек). */
 export const SITE_NY_EARLY_KEY = 'site_ny_early';
 export type Weather = 'snow' | 'rain' | null;
+/** «1» — «Внешний вид» → «Снег и снеговик» выключено: ни мастерской, ни падающего снега (как snow_off на сайте, 7 дек 2026). */
+export const SNOW_OFF_KEY = 'snow_off';
+/** Зима — декабрь, январь, февраль по Душанбе: в это время видна мастерская и идёт снег. */
+export function isWinterSeason(): boolean { const m = dushanbeNow().getMonth(); return m === 11 || m === 0 || m === 1; }
 
 /** Сейчас по Душанбе (UTC+5) — поля Date как у часов в Душанбе. */
 export function dushanbeNow(ms: number = Date.now()): Date {
@@ -66,19 +70,21 @@ const mmdd = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String
 const inRange = (md: string, [from, to]: [string, string]) => (from <= to ? md >= from && md <= to : md >= from || md <= to);
 
 // ── Состояние на всё приложение ────────────────────────────────────
-type HState = { holiday: Holiday | null; test: boolean; off: boolean; testId: HolidayId | null; weather: Weather };
-let state: HState = { holiday: null, test: false, off: false, testId: null, weather: null };
+/** winter — зима и не выключено («Праздничное оформление» и «Снег и снеговик»): мастерская и снег (сайт: HolidayAmbient). */
+type HState = { holiday: Holiday | null; test: boolean; off: boolean; testId: HolidayId | null; weather: Weather; snowOff: boolean; winter: boolean };
+let state: HState = { holiday: null, test: false, off: false, testId: null, weather: null, snowOff: false, winter: false };
 const listeners = new Set<() => void>();
 const burstListeners = new Set<(b: Burst) => void>();
 
 export async function refreshHoliday(): Promise<void> {
-  let test: string | null = null, off = false, w: string | null = null, early = false;
+  let test: string | null = null, off = false, w: string | null = null, early = false, snowOff = false;
   try {
     [test, off, w] = [await AsyncStorage.getItem(HOLIDAY_TEST_KEY), (await AsyncStorage.getItem(HOLIDAY_OFF_KEY)) === '1',
       await AsyncStorage.getItem(SITE_WEATHER_KEY)];
     early = (await AsyncStorage.getItem(SITE_NY_EARLY_KEY)) === '1';
+    snowOff = (await AsyncStorage.getItem(SNOW_OFF_KEY)) === '1';
   } catch { /* нет хранилища */ }
-  const siteWeather: Weather = w === 'snow' || w === 'rain' ? w : null;
+  const siteWeather: Weather = w === 'rain' ? 'rain' : w === 'snow' && !snowOff ? 'snow' : null;
   // выключатель во «Внешнем виде» сильнее всего, и тестового праздника тоже (как на сайте)
   let holiday: Holiday | null = null;
   if (off) holiday = null;
@@ -90,7 +96,8 @@ export async function refreshHoliday(): Promise<void> {
     if (!holiday && early && md >= '11-01' && md <= '12-14') holiday = HOLIDAYS.find(h => h.id === 'ny') ?? null;
   }
   // погода (из /dev или по настоящей погоде) — и в праздник тоже, вместо его эффекта (29 ноя 2026); выключатель сильнее
-  state = { holiday, test: !!test && !!holiday, off, testId: (test as HolidayId | null) ?? null, weather: !off ? siteWeather : null };
+  state = { holiday, test: !!test && !!holiday, off, testId: (test as HolidayId | null) ?? null, weather: !off ? siteWeather : null,
+    snowOff, winter: !off && !snowOff && isWinterSeason() };
   listeners.forEach(f => f());
 }
 
@@ -123,6 +130,11 @@ export async function setTestHoliday(id: HolidayId | null): Promise<void> {
 
 export async function setHolidayOff(off: boolean): Promise<void> {
   try { if (off) await AsyncStorage.setItem(HOLIDAY_OFF_KEY, '1'); else await AsyncStorage.removeItem(HOLIDAY_OFF_KEY); } catch { /* нет хранилища */ }
+  await refreshHoliday();
+}
+
+export async function setSnowOff(v: boolean): Promise<void> {
+  try { if (v) await AsyncStorage.setItem(SNOW_OFF_KEY, '1'); else await AsyncStorage.removeItem(SNOW_OFF_KEY); } catch { /* нет хранилища */ }
   await refreshHoliday();
 }
 

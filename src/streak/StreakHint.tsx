@@ -5,6 +5,7 @@
  *   не связанном устройстве (например, на сайте) → «Объединить» (идея владельца, 8 ноя 2026).
  * Кнопка открывает Кабинет и шторку огонька (с «Сохранить серию» сверху).
  */
+import { WORKSHOP_LIFT, useWorkshopOn, useWorkshopPanelOpen } from '../holiday/WinterWorkshop';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -24,6 +25,8 @@ const TWIN: [string, string] = ['Похоже, вы заходите и с др�
 const TWIN_KEY = 'streak_twin_asked';
 
 export default function StreakHint() {
+  const wsLift = useWorkshopOn() ? WORKSHOP_LIFT : 0;   // над сугробом мастерской
+  const wsPanel = useWorkshopPanelOpen();
   const st = useStreak();
   const k = useTokens();
   const [hint, setHint] = useState<number | 'twin' | null>(null);
@@ -52,12 +55,12 @@ export default function StreakHint() {
     return () => { alive = false; };
   }, [st, unsaved]);
 
-  if (hint === null) return null;
+  if (hint === null || wsPanel) return null;
   const save = hint === 'twin' || (hint === 7 && unsaved);
   const [title, text] = hint === 'twin' ? TWIN : save ? SAVE : TEXT[hint];
   const action = hint === 'twin' ? 'Объединить' : save ? 'Сохранить' : hint === 21 ? 'Открыть' : null;
   return (
-    <View style={{ position: 'absolute', left: 12, right: 12, bottom: 72, flexDirection: 'row', alignItems: 'center', columnGap: 10,
+    <View style={{ position: 'absolute', left: 12, right: 12, bottom: 72 + wsLift, flexDirection: 'row', alignItems: 'center', columnGap: 10,
       paddingLeft: 12, paddingRight: 4, paddingVertical: 8, borderRadius: 16, backgroundColor: k.surface, borderWidth: 1, borderColor: k.border,
       shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, elevation: 8, zIndex: 40 }}>
       <Flame n={hint === 'twin' ? 7 : hint} size={30} />

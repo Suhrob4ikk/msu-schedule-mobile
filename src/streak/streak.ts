@@ -28,7 +28,21 @@ export interface ServerSummary {
   streak: number; best: number; total: number; goal: number; freeze_left: boolean;
   week: { iso: string; mark: DayMark }[];
   achievements: Record<string, AchProgress>;
+  /** Монеты (с 7 дек 2026): считает сервер — дни с заходом + достижения − покупки мастерской. */
+  coins?: Wallet;
 }
+/** Кошелёк — как на сайте (frontend/src/lib/streak.ts); баланс не хранится, сервер считает его каждый раз. */
+export interface Wallet {
+  balance: number; earned: number; spent: number; from_days: number; from_ach: number;
+  /** Купленные вещи мастерской (id фигур). */
+  owned: string[];
+  /** Сколько монет даст следующий день с заходом. */
+  per_day: number;
+}
+export const coinsWord = (n: number) => {
+  const a = Math.abs(n) % 100, b = a % 10;
+  return a > 10 && a < 20 ? 'монет' : b === 1 ? 'монета' : b >= 2 && b <= 4 ? 'монеты' : 'монет';
+};
 export interface ServerStreak {
   days: string[]; offdays: string[]; events: Record<string, string>; login: string | null;
   linked?: number; twin?: boolean; summary?: ServerSummary;
@@ -50,6 +64,8 @@ export interface StreakState {
   linked: number;
   twin: boolean;
   owner: boolean;
+  /** Кошелёк с сервера (нет ответа или старый ответ без монет — null: мастерскую не показываем). */
+  wallet: Wallet | null;
 }
 
 const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d); };
@@ -102,7 +118,8 @@ export async function refreshStreak(): Promise<void> {
   const days = [...new Set([...(await readDays()), ...srv.days])];
   const off = new Set(srv.offdays);
   const test = testRaw === null ? null : Number(testRaw);
-  const common = { login: srv.login, linked: srv.linked ?? 1, twin: !!srv.twin, owner: !!srv.owner, test: test !== null };
+  const common = { login: srv.login, linked: srv.linked ?? 1, twin: !!srv.twin, owner: !!srv.owner, test: test !== null,
+    wallet: srv.summary?.coins ?? null };
   const sm = srv.summary;
   if (test === null && sm && srv.at === today) {
     const best = Math.max(sm.best, Number(bestRaw || 0));
@@ -157,7 +174,8 @@ async function syncStreak(visit: boolean, extra: { hits?: string[]; teacher?: { 
   let sent: string | null = null;
   try { sent = await AsyncStorage.getItem(VISIT); } catch { /* нет хранилища */ }
   const srv = await readServerStreak();
-  const needVisit = visit && (sent !== today || srv.at !== today);
+  // ответ без монет — сохранён до выкладки монет (7 дек 2026): иначе до завтра не видно ни монет, ни мастерской
+  const needVisit = visit && (sent !== today || srv.at !== today || (!!srv.summary && !srv.summary.coins));
   const flags = (extra.flags ?? []).filter(f => !srv.events[f]);
   if (!needVisit && !extra.hits?.length && !extra.teacher && !flags.length) return;
   const run = (async () => {
@@ -220,6 +238,20 @@ export async function noteStreakTeacher(id: number, groups: number[]): Promise<v
   if (seen.includes(id)) return;
   AsyncStorage.setItem(k, JSON.stringify([...seen, id].slice(-60))).catch(() => {});
   await syncStreak(false, { teacher: { id, groups: uniq } });
+}
+
+/** Купить вещь мастерской (POST /user/streak/buy; списание проверяет сервер). Текст ошибки или ''. */
+export async function buyItem(item: string): Promise<string> {
+  const dev = await deviceId();
+  if (!dev) return 'Сначала выберите группу';
+  try {
+    const r = await post('/buy', { device_id: dev, item });
+    if (!r.ok) return errText(r.data);
+    const prev = await readServerStreak();
+    await saveServer({ ...r.data, owner: prev.owner });
+    await refreshStreak();
+    return '';
+  } catch { return 'Нет сети — попробуйте позже'; }
 }
 
 /** Перечитать с сервера (устройство, показавшее код, так узнаёт о связи). */

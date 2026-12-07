@@ -12,6 +12,12 @@ export const PRIZE_NAMES: Record<PrizeId, string> = {
   sky: 'Живое небо', frame: 'Волна', wrap: 'Итоги семестра',
 };
 
+/** Монеты за достижение (7 дек 2026; те же числа — ACH_COINS в backend services/streak_rules.py и на сайте). */
+export const ACH_COINS: Record<string, number> = {
+  explorer: 20, share: 30, rooms: 30, early: 40, teacher: 40, names: 40,
+  weeks3: 50, zero: 50, d50: 60, d75: 80, d100: 100, term: 100, snowmen: 100,
+};
+
 export interface AchDef {
   id: string;
   name: string;
@@ -33,6 +39,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'd75', name: 'Небо над Душанбе', how: 'Открыть расписание в 40 дней — не обязательно подряд', icon: 'partly-sunny-outline', prize: 'sky' },
   { id: 'd100', name: 'Полсотни', how: 'Открыть расписание в 50 дней — не обязательно подряд', icon: 'trophy-outline', prize: 'frame' },
   { id: 'term', name: 'До сессии', how: 'В первый день сессии огонёк горит, и серия — не меньше 21 дня', icon: 'flag-outline', prize: 'wrap' },
+  { id: 'snowmen', name: 'Все снеговики', how: 'Слепить всех шесть снеговиков в зимней мастерской', icon: 'snow-outline' },
   { id: 'zero', name: 'Нулевая пара', how: 'Открыть расписание ровно в полночь', icon: 'moon-outline', secret: true },
 ];
 

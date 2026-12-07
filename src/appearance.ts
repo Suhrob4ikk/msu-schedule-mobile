@@ -58,7 +58,7 @@ function scheduleWrite(): void {
   writeTimer = setTimeout(() => {
     writeTimer = null;
     if (!applied) return;
-    AsyncStorage.setItem(KEY, JSON.stringify(applied)).catch(() => null);
+    AsyncStorage.setItem(KEY, JSON.stringify({ ...applied, examRed: true })).catch(() => null);
     // Виджет на рабочем столе перекрашивается вместе с приложением
     writeWidgetTheme(applied);
   }, WRITE_DELAY_MS);

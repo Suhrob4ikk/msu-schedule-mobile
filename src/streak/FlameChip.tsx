@@ -20,8 +20,9 @@ import { FlipCountdown, LiveWave } from '../prizes/FocusPrizes';
 import { Toggle } from '../profile/rows';
 import { dushanbeNow, isoOf } from '../holiday/holidays';
 import BadgeGrid, { achItems, type AchItem } from './BadgeGrid';
+import Coin from './Coin';
 import {
-  STREAK_GOAL, daysWord, onOpenStreakSheet, openStreakSheet, pairClaim, pairStart, readServerStreak, reloadStreak,
+  STREAK_GOAL, coinsWord, daysWord, onOpenStreakSheet, openStreakSheet, pairClaim, pairStart, readServerStreak, reloadStreak,
   streakAccount, useStreak, type DayMark, type StreakState,
 } from './streak';
 
@@ -69,6 +70,30 @@ export function StreakInline({ k }: { k: Tokens }) {
   return (
     <Pressable onPress={() => openStreakSheet()} hitSlop={6} accessibilityRole="button">
       <Txt t="labelStrong" color={k.accentText}>{st.streak} {daysWord(st.streak)} подряд</Txt>
+    </Pressable>
+  );
+}
+
+/** Справа в карточке профиля: огонёк и монеты одной кнопкой (как StreakStats на сайте, 7 дек 2026). */
+export function StreakStats({ k }: { k: Tokens }) {
+  const st = useStreak();
+  const prizes = usePrizes();
+  if (!st) return null;
+  const coins = st.wallet?.balance;
+  return (
+    <Pressable onPress={() => openStreakSheet()} hitSlop={8} accessibilityRole="button"
+      accessibilityLabel={`Серия: ${st.streak} ${daysWord(st.streak)} подряд${coins != null ? `, ${coins} ${coinsWord(coins)}` : ''}`}
+      style={{ alignItems: 'flex-end', rowGap: 4, flexShrink: 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 4 }}>
+        <FlameArt kind={prizes.flame} size={22} dark={k.mode !== 'light'} still />
+        <Txt t="labelStrong" color={k.text} style={{ fontSize: 17 }}>{st.streak}</Txt>
+      </View>
+      {coins != null && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 5 }}>
+          <Coin size={18} />
+          <Txt t="labelStrong" color={k.text} style={{ fontSize: 17 }}>{coins}</Txt>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -121,21 +146,27 @@ function StreakPanel({ st, k, saveFirst }: { st: StreakState; k: Tokens; saveFir
           </Svg>
           <FlameArt kind={prizes.flame} size={52} dark={dark} />
         </View>
-        <View>
-          <Txt t="bigCount" color={k.text} style={{ fontSize: 52, lineHeight: 56 }}>{st.streak}</Txt>
-          <Txt t="small" color={k.textSecondary}>{daysWord(st.streak)} подряд</Txt>
+        {/* без плиток «рекорд / заморозка» — строками под серией, монеты справа (владелец 7 дек 2026: «огромное место») */}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', columnGap: 6 }}>
+            <Txt t="bigCount" color={k.text} style={{ fontSize: 44, lineHeight: 48 }}>{st.streak}</Txt>
+            <Txt t="small" color={k.textSecondary}>{daysWord(st.streak)} подряд</Txt>
+          </View>
+          <Txt t="caption" color={k.textSecondary}>рекорд {st.best}</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 4 }}>
+            <Ionicons name="snow-outline" size={13} color={st.freezeLeft ? FROST : k.textSecondary} />
+            <Txt t="caption" color={k.textSecondary}>{st.freezeLeft ? 'заморозка есть' : 'заморозка потрачена'}</Txt>
+          </View>
         </View>
+        {st.wallet && (
+          <View style={{ alignItems: 'center', rowGap: 2 }} accessible accessibilityLabel={`${st.wallet.balance} ${coinsWord(st.wallet.balance)}`}>
+            <Coin size={44} />
+            <Txt t="labelStrong" color={k.text} style={{ fontSize: 17 }}>{st.wallet.balance}</Txt>
+            <Txt t="caption" color={k.textSecondary}>+{st.wallet.per_day} за день</Txt>
+          </View>
+        )}
       </View>
-      <View style={{ flexDirection: 'row', columnGap: 8, marginVertical: 14 }}>
-        <View style={{ flex: 1, backgroundColor: k.surface2, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10 }}>
-          <Txt t="titleCard" color={k.text}>{st.best}</Txt>
-          <Txt t="caption" color={k.textSecondary}>рекорд</Txt>
-        </View>
-        <View style={{ flex: 1, backgroundColor: k.surface2, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', columnGap: 8 }}>
-          <Ionicons name="snow-outline" size={18} color={st.freezeLeft ? FROST : k.textSecondary} />
-          <Txt t="small" color={k.textSecondary}>{st.freezeLeft ? 'заморозка есть' : 'заморозка потрачена'}</Txt>
-        </View>
-      </View>
+      <View style={{ height: 14 }} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {st.week.map((d, i) => {
           const s = dotStyle(d.mark, k);

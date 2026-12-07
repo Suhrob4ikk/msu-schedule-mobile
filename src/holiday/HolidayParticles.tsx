@@ -166,7 +166,9 @@ function Firework({ w, h, delay }: { w: number; h: number; delay: number }) {
 }
 
 export default function HolidayParticles() {
-  const { holiday, test, weather } = useHoliday();
+  const { holiday, test, weather: siteWeather, winter } = useHoliday();
+  // зимой снег идёт всегда, пока видна мастерская (владелец 7 дек 2026: «снега нет, а снеговика лепить можно»); дождь главнее
+  const weather = siteWeather ?? (winter ? 'snow' : null);
   const { width: w, height: h } = useWindowDimensions();
   const [reduce, setReduce] = useState(false);
   const [bursts, setBursts] = useState<{ id: number; kind: Burst }[]>([]);

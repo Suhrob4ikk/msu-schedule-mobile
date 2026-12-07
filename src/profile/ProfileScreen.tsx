@@ -42,7 +42,7 @@ import {
 } from './state';
 import TestModeSheet from '../TestModeSheet';
 import { myDeviceId, unreadInfo } from '../devMessages';
-import { StreakAvatar, StreakInline, StreakSheetHost } from '../streak/FlameChip';
+import { StreakSheetHost, StreakStats } from '../streak/FlameChip';
 import { noteStreakHit, useStreak } from '../streak/streak';
 
 // Источник — app.json → expo.extra.webUrl (та же логика, что и API_BASE в src/api.ts)
@@ -102,17 +102,17 @@ function ProfileCard({ k, name, group, onEdit }: { k: Tokens; name: string; grou
   const line = group ? profileLine(shortGroupName(group.name), group.year) : '';
   const title = name.trim() || line || 'Профиль';
   const sub = name.trim() ? line : '';
-  // огонёк серии — пламя на аватаре и «N дней подряд» под группой (вариант В, владелец 8 ноя 2026)
+  // огонёк и монеты — справа в карточке (как на сайте, владелец 7 дек 2026: «справа свободно»)
   return (
     <Card k={k}>
       <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 12, paddingHorizontal: 16, paddingVertical: 14 }}>
-        <StreakAvatar k={k}><Avatar k={k} letter={avatarLetter(name)} /></StreakAvatar>
+        <Avatar k={k} letter={avatarLetter(name)} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt t="titleScreen" color={k.text}>{title}</Txt>
-          {sub ? <Txt t="rowValue" color={k.textSecondary}>{sub}</Txt> : null}
-          <StreakInline k={k} />
+          <Txt t="titleScreen" color={k.text} numberOfLines={1}>{title}</Txt>
+          {sub ? <Txt t="rowValue" color={k.textSecondary} numberOfLines={1}>{sub}</Txt> : null}
           <EarlyBadge k={k} />
         </View>
+        <StreakStats k={k} />
       </View>
       <ActionRow k={k} title="Изменить имя или группу" onPress={onEdit} />
     </Card>

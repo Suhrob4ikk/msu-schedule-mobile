@@ -38,7 +38,7 @@ import type { Focus, Block } from '../schedule/state';
 import { parseOccupant, type RoomDay } from '../rooms/state';
 import { PAIR_TIMES, type Lesson } from '../api';
 import { SatValSquare, HueSlider, hexToHsv, hsvToHex, type Hsv } from './ColorPicker';
-import { HOLIDAYS, setHolidayOff, useHoliday } from '../holiday/holidays';
+import { HOLIDAYS, isWinterSeason, setHolidayOff, setSnowOff, useHoliday } from '../holiday/holidays';
 
 const GUTTER = 16;
 const PANEL_PAD = 16;
@@ -632,7 +632,27 @@ function HolidaySwitch({ k }: { k: Tokens }) {
           </Pressable>
         ))}
       </View>
-      <Txt t="caption" color={k.textSecondary}>{off ? 'В праздники приложение выглядит как обычно' : 'В праздники — открытка сверху расписания, снег, салют'}</Txt>
+      <Txt t="caption" color={k.textSecondary}>{off ? 'В праздники приложение выглядит как обычно' : 'В праздники — гирлянды, праздничный фон и салют'}</Txt>
+    </View>
+  );
+}
+
+/** «Снег и снеговик» (зимой, как на сайте; владелец 7 дек 2026: «кому не нравится — выключат»): прячет мастерскую
+ *  с сугробом и падающий снег. Гирлянды и праздничный фон остаются. */
+function SnowSwitch({ k }: { k: Tokens }) {
+  const { snowOff } = useHoliday();
+  const opts: [boolean, string][] = [[false, 'Включено'], [true, 'Выключено']];
+  return (
+    <View style={{ rowGap: 8 }}>
+      <View style={{ flexDirection: 'row', columnGap: 8 }}>
+        {opts.map(([v, label]) => (
+          <Pressable key={label} onPress={() => { Haptics.selectionAsync(); void setSnowOff(v); }} accessibilityRole="radio" accessibilityState={{ selected: snowOff === v }}
+            style={{ flex: 1, minHeight: 44, borderRadius: RADIUS.md, alignItems: 'center', justifyContent: 'center', backgroundColor: snowOff === v ? k.accent : k.surface2 }}>
+            <Txt t="labelStrong" color={snowOff === v ? k.onAccent : k.text}>{label}</Txt>
+          </Pressable>
+        ))}
+      </View>
+      <Txt t="caption" color={k.textSecondary}>{snowOff ? 'Снега и мастерской снеговика нет' : 'Зимой идёт снег, а над меню — сугроб, где можно слепить снеговика'}</Txt>
     </View>
   );
 }
@@ -720,6 +740,11 @@ export default function AppearanceScreen() {
         {(HOLIDAYS.some(h => h.days?.length) || holidayState.testId) && (
           <Panel k={k} title="Праздничное оформление">
             <HolidaySwitch k={k} />
+          </Panel>
+        )}
+        {isWinterSeason() && !holidayState.off && (
+          <Panel k={k} title="Снег и снеговик">
+            <SnowSwitch k={k} />
           </Panel>
         )}
 

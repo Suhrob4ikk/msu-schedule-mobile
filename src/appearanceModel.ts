@@ -22,6 +22,8 @@ export interface Appearance {
   density: Density;
   /** Шрифт: обычный Onest или узкий Roboto Condensed (с 2.0.5, src/fontChoice.ts). */
   font: FontChoice;
+  /** Записано после перехода на красный экзамен: дальше 'amber' — выбор человека, а не старое умолчание. */
+  examRed?: boolean;
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
@@ -75,8 +77,9 @@ export function parseAppearance(raw: string | null): Appearance | null {
     types: {
       lecture: typeChoice(o, 'lecture', d.types.lecture),
       practice: typeChoice(o, 'practice', d.types.practice),
-      exam: typeChoice(o, 'exam', d.types.exam),
+      exam: o.types?.exam === 'amber' && !o.examRed ? d.types.exam : typeChoice(o, 'exam', d.types.exam),
     },
+    examRed: true,
     typesCustom: Object.fromEntries(TYPE_KEYS
       .map(k => [k, typeof o.typesCustom?.[k] === 'string' ? normalizeHex(o.typesCustom[k]) : null])
       .filter(([, v]) => v)) as Partial<Record<LessonTypeKey, string>>,
