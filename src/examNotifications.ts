@@ -22,6 +22,24 @@ export const NOTIF_PREF_KEY = 'notif_enabled';
 export const LESSON_NOTIF_PREF_KEY = 'notif_lesson_enabled';
 export const MINUTES_BEFORE_LESSON = 10;
 
+// Блок «Уведомления» в Кабинете (7 дек 2026, владелец: частые напоминания перед парой раздражают).
+// Ключи НОВЫЕ: в старых могло остаться «0» с прошлых версий, и человек молча потерял бы напоминания.
+// Нет записи — как раньше: перед каждой парой и о зачётах.
+export const LESSON_MODE_KEY = 'remind_lesson_mode';
+export const EXAM_REMIND_KEY = 'remind_exam_on';
+export type LessonMode = 'each' | 'first' | 'off';
+
+export async function getLessonMode(): Promise<LessonMode> {
+  try {
+    const v = await AsyncStorage.getItem(LESSON_MODE_KEY);
+    return v === 'first' || v === 'off' ? v : 'each';
+  } catch { return 'each'; }
+}
+
+export async function getExamRemindOn(): Promise<boolean> {
+  try { return (await AsyncStorage.getItem(EXAM_REMIND_KEY)) !== '0'; } catch { return true; }
+}
+
 const EXAM_KEYWORDS = ['зачет', 'зачёт', 'экзамен', 'экз'];
 const NOTIFICATION_CHANNEL = 'msu-exams';
 const LESSON_CHANNEL = 'msu-lessons';
@@ -118,8 +136,8 @@ type LessonLike = {
 };
 
 /**
- * Ставит напоминание за 10 минут до каждой будущей пары недели.
- * По умолчанию выключено — включается переключателем в кабинете.
+ * Ставит напоминание за 10 минут до будущих пар недели: перед каждой, только перед первой парой дня
+ * или никакой — по выбору в Кабинете (LESSON_MODE_KEY).
  */
 export async function scheduleLessonReminders(
   lessons: LessonLike[],
@@ -130,12 +148,31 @@ export async function scheduleLessonReminders(
 
   // Пересобираем весь набор: расписание могло измениться
   await cancelLessonReminders();
+  const mode = await getLessonMode();
+  if (mode === 'off') return;
   const who = firstName(await getUserName());
 
+  // «Только перед первой парой» — самая ранняя пара каждого дня
+  const firstOfDay = new Map<string, number>();
+  if (mode === 'first') {
+    for (const l of lessons) {
+      const d = isoDate(getExamDate(l, weekStart)), idx = PAIR_ORDER.indexOf(l.pair_number);
+      if (idx < 0) continue;
+      const cur = firstOfDay.get(d);
+      if (cur === undefined || idx < cur) firstOfDay.set(d, idx);
+    }
+  }
+
   const now = new Date();
+  const done = new Set<string>();
   for (const lesson of lessons) {
     const time = PAIR_TIMES[lesson.pair_number];
     if (!time) continue;
+    if (mode === 'first') {
+      const d = isoDate(getExamDate(lesson, weekStart));
+      if (firstOfDay.get(d) !== PAIR_ORDER.indexOf(lesson.pair_number) || done.has(d)) continue;
+      done.add(d);   // две записи одной пары (подгруппы) — одно напоминание
+    }
 
     const day = getExamDate(lesson, weekStart);   // дата пары (та же логика)
     const [h, m] = time.split(':').map(Number);
@@ -188,6 +225,7 @@ export async function scheduleExamReminders(
 
   // Отменяем только наши напоминания о зачётах
   await cancelExamReminders();
+  if (!(await getExamRemindOn())) { await syncExamInbox([]); return; }
   // Обращение по имени: «⏰ Сухроб, завтра зачёт!»
   const who = firstName(await getUserName());
 

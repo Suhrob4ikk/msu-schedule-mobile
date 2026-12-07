@@ -32,10 +32,10 @@ import { ATTENDANCE_ON, collectSkips, collectNotes, type SkipStats } from '../st
 import { useTokens, Tokens, RADIUS, GUTTER, HEADER_H, TOUCH_MIN } from '../schedule/tokens';
 import { Txt } from '../schedule/ui';
 import { StatusPill, Bell, linkState } from '../schedule/ScheduleHeader';
-import { Card, SectionTitle, SwitchRow, NavRow, ActionRow, Button } from './rows';
+import { Card, SectionTitle, SwitchRow, NavRow, ActionRow, Button, ChoiceRow } from './rows';
 import ProfileSheet from './ProfileSheet';
 import {
-  useLiveLessonRow, useBackgroundWork, useFeatureFlag,
+  useLiveLessonRow, useBackgroundWork, useFeatureFlag, useLessonMode, useExamRemind,
 } from './reminders';
 import {
   skipRows, skipsSpoken, totalLabel, profileLine, avatarLetter, pluralPairs,
@@ -267,6 +267,8 @@ export default function ProfileScreen() {
   const notes = useFeatureFlag('feature_notes');
   const notesCloud = useNotesCloud();   // заметки в облаке — награда огонька за 7 дней (src/cloudNotes.ts)
   const live = useLiveLessonRow();
+  const lessonMode = useLessonMode();
+  const examRemind = useExamRemind();
   const background = useBackgroundWork();
 
   const scrollRef = useRef<ScrollView>(null);
@@ -412,10 +414,24 @@ export default function ProfileScreen() {
         </Card>
 
         {/* Напоминания */}
-        <SectionTitle k={k}>Напоминания</SectionTitle>
+        <SectionTitle k={k}>Уведомления</SectionTitle>
         <WidgetHint k={k} />
         <Card k={k}>
-          {/* Напоминания о зачётах и перед парой — без выключателей, всегда включены (владелец, 12 ноя 2026: обязательная вещь) */}
+          {/* 7 дек 2026, владелец: напоминание перед парой и о зачётах выбирает сам человек. Изменения в расписании,
+              огонёк (за него призы) и новая версия приложения — без выключателей. */}
+          <ChoiceRow
+            k={k}
+            title="Перед парой"
+            subtitle="Напоминание за 10 минут до начала"
+            value={lessonMode.mode}
+            onChange={lessonMode.setMode}
+            options={[
+              { value: 'each', label: 'Каждая пара' },
+              { value: 'first', label: 'Только первая' },
+              { value: 'off', label: 'Выключено' },
+            ]}
+          />
+          <SwitchRow k={k} title="Зачёты и экзамены" subtitle="Накануне в 20:00 и в день в 7:00" on={examRemind.on} onPress={examRemind.toggle} />
           <SwitchRow k={k} title="Показывать текущую пару" subtitle="Строка в шторке, пока идёт пара" on={live.on} onPress={live.toggle} />
           {background.available ? (
             <NavRow

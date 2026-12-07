@@ -28,7 +28,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, invalidateApiCache, Group, Lesson, WeekInfo, shortGroupName, weekRangeStr } from '../api';
 import { useThemeMode } from '../theme';
 import { useOnlineAgain, useSyncStatus } from '../SyncContext';
-import { scheduleExamReminders, scheduleLessonReminders, NOTIF_PREF_KEY, LESSON_NOTIF_PREF_KEY } from '../examNotifications';
+import { scheduleExamReminders, scheduleLessonReminders, LESSON_MODE_KEY, EXAM_REMIND_KEY } from '../examNotifications';
 import { writeWidgetData } from '../widgetData';
 import { refreshLiveLesson } from '../liveLesson';
 import { ATTENDANCE_ON, skipKey, noteWeeklyKey, noteDatedKey } from '../studyData';
@@ -163,7 +163,7 @@ export default function ScheduleScreenNew() {
   const remindersSigRef = useRef('');
   const applyReminders = useCallback(async (ls: Lesson[], weekStart: string) => {
     try {
-      const prefs = await AsyncStorage.multiGet([NOTIF_PREF_KEY, LESSON_NOTIF_PREF_KEY]);
+      const prefs = await AsyncStorage.multiGet([LESSON_MODE_KEY, EXAM_REMIND_KEY]);
       const body = ls
         .map(l => `${l.lesson_date ?? l.day_of_week}${l.pair_number}${l.subject}${l.room?.name ?? ''}${l.lesson_type ?? ''}`)
         .join('|');

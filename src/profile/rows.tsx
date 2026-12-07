@@ -164,3 +164,41 @@ export function Button({ k, title, icon, onPress, primary, disabled, busy, child
     </Pressable>
   );
 }
+
+/** Строка с выбором одного из нескольких вариантов: название сверху, ниже — сегменты во всю ширину. */
+export function ChoiceRow<T extends string>({ k, title, subtitle, options, value, onChange }: {
+  k: Tokens; title: string; subtitle?: string;
+  options: Array<{ value: T; label: string }>; value: T; onChange: (v: T) => void;
+}) {
+  return (
+    <View style={{ paddingVertical: 12, paddingHorizontal: 14, rowGap: 10 }}>
+      <View>
+        <Txt t="rowTitle" color={k.text}>{title}</Txt>
+        {subtitle ? <Txt t="small" color={k.textSecondary} style={{ marginTop: 2 }}>{subtitle}</Txt> : null}
+      </View>
+      <View accessibilityRole="radiogroup" accessibilityLabel={title}
+        style={{ flexDirection: 'row', backgroundColor: k.surface2, borderRadius: RADIUS.sm, padding: 3, columnGap: 3 }}>
+        {options.map(o => {
+          const on = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => { if (!on) onChange(o.value); }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={o.label}
+              style={({ pressed }) => ({
+                flex: 1, minHeight: 44, borderRadius: RADIUS.sm - 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
+                backgroundColor: on ? k.accent : pressed ? k.card : 'transparent',
+              })}
+            >
+              <Txt t="small" color={on ? k.onAccent : k.text} numberOfLines={2} style={{ textAlign: 'center', fontWeight: on ? '700' : '500' }}>
+                {o.label}
+              </Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
