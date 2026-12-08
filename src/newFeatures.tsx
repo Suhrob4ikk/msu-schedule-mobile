@@ -1,18 +1,15 @@
 /**
- * Новые функции и «Ранний доступ» (9 ноя 2026) — как на сайте (frontend/src/lib/newFeatures.ts). Награда огонька
- * за 30 дней с заходом: новая функция открывается на EARLY_DAYS дней раньше, чем у всех (`allFrom`).
+ * Новые функции (9 ноя 2026) — как на сайте (frontend/src/lib/newFeatures.ts).
  *
  * Каждая функция описывается здесь один раз: что умеет и как пользоваться. Код функции спрашивает
  * `useFeatureOn(id)` и без «да» себя не показывает. При первом открытии — один раз окно с инструкцией
- * (`NewFeatureSheet`, подключено в app/_layout.tsx): «Раньше всех» или «Новое в приложении».
- * «Ранний доступ» — 30+ дней с заходом (огонёк) или достижение «Следопыт» (приз early).
+ * (`NewFeatureSheet`, подключено в app/_layout.tsx) «Новое в приложении».
+ * «Ранний доступ» (на 7 дней раньше за 30 дней с заходом или «Следопыта») убран 10 дек 2026 — владелец: «бесполезна».
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { usePathname } from 'expo-router';
-import { usePrizeUnlocked } from './prizes/prizes';
-import { useStreak } from './streak/streak';
 import { dushanbeNow, isoOf } from './holiday/holidays';
 import { useTokens } from './schedule/tokens';
 import { Txt } from './schedule/ui';
@@ -21,8 +18,6 @@ import { Button } from './profile/rows';
 
 export type NewFeature = { id: string; title: string; what: string; steps: string[]; allFrom: string };
 
-export const EARLY_DAYS = 7;
-export const EARLY_TOTAL = 30;
 const SEEN_KEY = 'features_seen';
 export const NEW_FEATURE_TEST_KEY = 'new_feature_test';
 
@@ -35,25 +30,13 @@ const DEMO: NewFeature = {
   allFrom: '2999-01-01',
 };
 
-const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d); };
-
-export function useEarlyAccess(): boolean {
-  const prize = usePrizeUnlocked('early');
-  const st = useStreak();
-  return prize || (st?.total ?? 0) >= EARLY_TOTAL;
-}
-
-function stateOf(f: NewFeature, early: boolean): 'all' | 'early' | null {
-  const today = isoOf(dushanbeNow());
-  if (today >= f.allFrom) return 'all';
-  if (early && today >= addDays(f.allFrom, -EARLY_DAYS)) return 'early';
-  return null;
+function stateOf(f: NewFeature): 'all' | null {
+  return isoOf(dushanbeNow()) >= f.allFrom ? 'all' : null;
 }
 
 export function useFeatureOn(id: string): boolean {
-  const early = useEarlyAccess();
   const f = FEATURES.find(x => x.id === id);
-  return !!f && stateOf(f, early) !== null;
+  return !!f && stateOf(f) !== null;
 }
 
 let showTest: (() => void) | null = null;
@@ -63,10 +46,9 @@ export function showNewFeatureDemo(): void { showTest?.(); }
 export function NewFeatureSheet() {
   const k = useTokens();
   const path = usePathname();
-  const early = useEarlyAccess();
-  const [show, setShow] = useState<{ f: NewFeature; early: boolean } | null>(null);
+  const [show, setShow] = useState<{ f: NewFeature } | null>(null);
 
-  useEffect(() => { showTest = () => setShow({ f: DEMO, early: true }); return () => { showTest = null; }; }, []);
+  useEffect(() => { showTest = () => setShow({ f: DEMO }); return () => { showTest = null; }; }, []);
 
   useEffect(() => {
     if (show || path === '/onboarding') return;
@@ -78,13 +60,12 @@ export function NewFeatureSheet() {
         const seen = new Set<string>(raw ? JSON.parse(raw) : []);
         for (const f of FEATURES) {
           if (seen.has(f.id)) continue;
-          const st = stateOf(f, early);
-          if (st && alive) { setShow({ f, early: st === 'early' }); return; }
+          if (stateOf(f) && alive) { setShow({ f }); return; }
         }
       } catch { /* нет хранилища */ }
     }, 1500);
     return () => { alive = false; clearTimeout(t); };
-  }, [path, early, show]);
+  }, [path, show]);
 
   const close = async () => {
     const id = show?.f.id;
@@ -100,7 +81,7 @@ export function NewFeatureSheet() {
     <BottomSheet visible={!!show} onClose={() => void close()} k={k} label={show?.f.title ?? 'Новое'}
       header={show ? (
         <View style={{ paddingBottom: 6 }}>
-          <Txt t="overline" color={k.accentText}>{show.early ? 'Раньше всех — у вас ранний доступ' : 'Новое в приложении'}</Txt>
+          <Txt t="overline" color={k.accentText}>Новое в приложении</Txt>
           <Txt t="sheetTitle" color={k.text} style={{ marginTop: 2 }}>{show.f.title}</Txt>
         </View>
       ) : null}>

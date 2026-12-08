@@ -65,15 +65,6 @@ function Picture({ pic }: { pic: Pic }) {
             </View>
           </View>))}
       </View>);
-    case 'early': return (
-      <View style={{ rowGap: 10, alignItems: 'flex-start' }}>
-        <Text style={T({ s: 13, w: 800, c: '#7a3d00', st: { backgroundColor: W, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, overflow: 'hidden' } })}>Ранний доступ</Text>
-        <View style={{ alignSelf: 'stretch', backgroundColor: W, borderRadius: 16, padding: 12 }}>
-          <Text style={T({ s: 11, w: 800, c: '#b35c00' })}>РАНЬШЕ ВСЕХ</Text>
-          <Text style={T({ s: 15.5, w: 700, c: '#11131a' })}>Сводка дня</Text>
-          <Text style={T({ s: 14, c: '#11131a' })}>Изменения, окна и свободные аудитории — одной карточкой утром.</Text>
-        </View>
-      </View>);
     case 'prizes': return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[['Табло', 'минуты перелистываются · 21 день'], ['Другой огонёк', '8 видов пламени · 30 дней'], ['Живое небо', 'рассвет и закат в шапке · 40 дней'], ['Волна', 'пара наполняется светом · 50 дней']].map(([t, d]) => (
@@ -197,7 +188,7 @@ export default function WhatsNew() {
                 {s.pic ? (
                   <View style={{ marginTop: 20 }}>
                     <Picture pic={s.pic} />
-                    {s.pic === 'vote' || s.pic === 'early' || s.pic === 'term'
+                    {s.pic === 'vote' || s.pic === 'term'
                       ? <Text style={T({ s: 12, w: 600, o: 0.7, st: { marginTop: 8 } })}>Для примера</Text> : null}
                   </View>
                 ) : null}

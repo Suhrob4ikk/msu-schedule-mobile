@@ -7,11 +7,9 @@
 import { useWorkshopLift } from '../holiday/WinterWorkshop';
 import { useLastFetchOk } from '../api';
 import { otaLabel } from '../otaUpdates';
-import { useEarlyAccess } from '../newFeatures';
 import VoteCard from './VoteCard';
 import { syncNotes, useNotesCloud } from '../cloudNotes';
 import { HolidayBackdrop, HolidayGarland, HolidayNavDeco, useDecor } from '../holiday/HolidayDecor';
-import { usePrizeUnlocked } from '../prizes/prizes';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Pressable, ScrollView, Share, StatusBar, View, useWindowDimensions,
@@ -72,17 +70,6 @@ async function shareMyData() {
   try { await Share.share({ message: lines.join('\n') }); } catch { /* закрыли меню */ }
 }
 
-/** Приз «Ранний доступ» (достижение «Следопыт») — значок под именем, как на сайте. */
-function EarlyBadge({ k }: { k: Tokens }) {
-  const on = useEarlyAccess();   // «Следопыт» или 30+ дней с заходом (src/newFeatures.tsx, 9 ноя 2026)
-  if (!on) return null;
-  return (
-    <View style={{ alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: 'center', backgroundColor: k.accentSoft }}>
-      <Txt t="captionStrong" color={k.onAccentSoft}>Ранний доступ</Txt>
-    </View>
-  );
-}
-
 // ─── Профиль ────────────────────────────────────────────────────────────────
 
 function Avatar({ k, letter, muted }: { k: Tokens; letter: string | null; muted?: boolean }) {
@@ -111,7 +98,6 @@ function ProfileCard({ k, name, group, onEdit }: { k: Tokens; name: string; grou
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt t="titleScreen" color={k.text} numberOfLines={1}>{title}</Txt>
           {sub ? <Txt t="rowValue" color={k.textSecondary} numberOfLines={1}>{sub}</Txt> : null}
-          <EarlyBadge k={k} />
         </View>
         <StreakStats k={k} />
       </View>

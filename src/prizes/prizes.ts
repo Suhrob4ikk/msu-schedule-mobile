@@ -88,7 +88,7 @@ export async function saveUnlocked(ids: string[]): Promise<void> {
 
 export const anyPrize = (p: Prizes) => test && (p.frame !== 'off' || p.flip || p.sky || p.flame !== 'base');
 
-/** Открыт ли приз достижением (например, «Ранний доступ» — значок в профиле). */
+/** Открыт ли приз достижением . */
 export function usePrizeUnlocked(id: string): boolean {
   const [on, setOn] = useState(unlocked.has(id));
   useEffect(() => { const f = () => setOn(unlocked.has(id)); listeners.add(f); f(); return () => { listeners.delete(f); }; }, [id]);

@@ -6,9 +6,9 @@
 import type { ComponentProps } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
 
-export type PrizeId = 'flip' | 'early' | 'final' | 'flame' | 'sky' | 'frame' | 'wrap';
+export type PrizeId = 'flip' | 'final' | 'flame' | 'sky' | 'frame' | 'wrap';
 export const PRIZE_NAMES: Record<PrizeId, string> = {
-  flip: 'Табло', early: 'Ранний доступ', final: 'Финал недели', flame: 'Другой огонёк',
+  flip: 'Табло', final: 'Финал недели', flame: 'Другой огонёк',
   sky: 'Живое небо', frame: 'Волна', wrap: 'Итоги семестра',
 };
 
@@ -32,7 +32,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'early', name: 'Раньше звонка', how: 'Открыть расписание до 7:30 в пять разных дней', icon: 'sunny-outline' },
   { id: 'rooms', name: 'Ключ от аудитории', how: 'Заглядывать во вкладку «Аудитории» в пять разных дней', icon: 'key-outline' },
   { id: 'teacher', name: 'Кто ведёт?', how: 'Открыть расписание трёх преподавателей, которые ведут у разных групп, — и один из них должен вести у вашей', icon: 'school-outline' },
-  { id: 'explorer', name: 'Следопыт', how: 'Побывать везде: Расписание, Педагоги, Аудитории, Изменения, Сравнение и Кабинет', icon: 'compass-outline', prize: 'early' },
+  { id: 'explorer', name: 'Следопыт', how: 'Побывать везде: Расписание, Педагоги, Аудитории, Изменения, Сравнение и Кабинет', icon: 'compass-outline' },   // приз «Ранний доступ» убран 10 дек 2026 — только монеты
   { id: 'share', name: 'Позвал своих', how: 'Поделиться ссылкой на расписание в три разных дня', icon: 'link-outline' },
   { id: 'names', name: 'Летописец', how: 'Помочь узнать полные имена трёх преподавателей — ответить в опросе на сайте', icon: 'create-outline', prize: 'final' },
   { id: 'd50', name: 'Месяц с расписанием', how: 'Открыть расписание в 30 дней — не обязательно подряд', icon: 'calendar-outline', prize: 'flame' },

@@ -12,7 +12,7 @@ export function isNewcomer(days: string[]): boolean {
 }
 export const WHATS_NEW_SEEN_KEY = "whats_new_seen";
 
-export type Pic = "tab" | "notes" | "code" | "vote" | "early" | "prizes" | "term" | "names" | "chat" | "widget";
+export type Pic = "tab" | "notes" | "code" | "vote" | "prizes" | "term" | "names" | "chat" | "widget";
 
 export type Slide = {
   id: string;
@@ -39,8 +39,6 @@ export const SLIDES: Slide[] = [
   { id: "vote", bg: ["#16357a", "#3f7be0"], over: "21 день", title: "Решайте, что сделать дальше", pic: "vote",
     text: "Когда появятся идеи новых функций, вы выберете, какую делать первой. У каждой — что она умеет.",
     how: ["Придёт уведомление «Голосование»", "Прочитайте, что делает каждая идея, и выберите одну"] },
-  { id: "early", bg: ["#7a3d00", "#e09a20"], over: "30 дней", title: "Новое — раньше всех", pic: "early",
-    text: "Новые функции открываются вам на неделю раньше остальных. Делать ничего не нужно — функция появится сама, с пометкой «Раньше всех» и короткой инструкцией." },
   { id: "prizes", bg: ["#4a1d6b", "#b0479a"], over: "21–50 дней", title: "И красивое тоже", pic: "prizes",
     how: ["Кабинет → огонёк → раздел «Призы»", "«Показать пример» — посмотреть, переключатель — включить"] },
   { id: "term", bg: ["#1b1f5e", "#6a2c91"], over: "В конце семестра", title: "Ваш семестр в цифрах", pic: "term",
@@ -61,7 +59,7 @@ export const SLIDES: Slide[] = [
 /** Последний экран — личный: что откроется следующим и сколько дней до него. */
 const NEXT: [number, string][] = [
   [7, "заметки сохранятся в облаке"], [21, "откроется голосование за новые функции и «Табло»"],
-  [30, "откроется ранний доступ и другой огонёк"], [40, "откроется живое небо"], [50, "откроется «Волна»"],
+  [30, "откроется другой огонёк"], [40, "откроется живое небо"], [50, "откроется «Волна»"],
 ];
 
 export function progressLine(total: number): { goal: number; left: number; what: string } | null {
