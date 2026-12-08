@@ -1,20 +1,24 @@
 /**
  * Сторис «Что нового» (9 ноя 2026, тексты — src/whatsNewSlides.ts, как на сайте components/WhatsNew.tsx). На весь экран,
- * нажатие — дальше, левая треть — назад, × и системная «Назад» — закрыть. Последний экран — личный прогресс огонька.
- * Сам открывается один раз на выпуск (WHATS_NEW_ID), когда огонёк виден (useStreak не null) и группа выбрана;
- * иначе — openWhatsNew() (Кабинет → «Что нового», «Тестовый режим»). Подключён в app/_layout.tsx.
+ * нажатие — дальше, левая треть — назад, × и системная «Назад» — закрыть. В конце — монеты человека и «Спасибо» с
+ * «Написать разработчику». Сам — один раз на выпуск (WHATS_NEW_ID), при серии огонька 3+ дня подряд и только до
+ * WHATS_NEW_UNTIL (два дня от выкладки; владелец, 9 дек 2026), как на сайте; ещё — openWhatsNew() («Тестовый режим»).
+ * Подключён в app/_layout.tsx.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { usePathname } from 'expo-router';
+import { router, usePathname } from 'expo-router';
+import { dushanbeNow, isoOf } from './holiday/holidays';
+import Coin from './streak/Coin';
 import { FONT } from './schedule/tokens';
 import { useStreak } from './streak/streak';
-import { SLIDES, WHATS_NEW_ID, WHATS_NEW_SEEN_KEY, daysWordRu, isNewcomer, progressLine, type Pic } from './whatsNewSlides';
+import { SLIDES, WHATS_NEW_ID, WHATS_NEW_MIN_STREAK, WHATS_NEW_SEEN_KEY, WHATS_NEW_UNTIL, daysWordRu, type Pic } from './whatsNewSlides';
 
-const LAST = SLIDES.length;
+const WALLET = SLIDES.length;   // монеты человека
+const LAST = WALLET + 1;        // «Спасибо» — последний
 /** Каждая история идёт сама 10 с (владелец 9 ноя 2026). Нажатие в середине — пауза и снова дальше, у правого края —
  *  следующая, у левого — предыдущая (без кнопок — решение владельца), как на сайте. */
 const SLIDE_MS = 10_000;
@@ -109,6 +113,45 @@ function Picture({ pic }: { pic: Pic }) {
           <View style={{ width: '49%', height: 5, borderRadius: 3, backgroundColor: '#0b0d10' }} />
         </View>
       </View>);
+    case 'list': return (
+      <View style={{ rowGap: 7 }}>
+        {['Монеты', 'Оформления карточки', 'Снеговики', 'Экзамены — красным'].map((t, i) => (
+          <View key={t} style={{ flexDirection: 'row', alignItems: 'center', columnGap: 12, backgroundColor: glass, borderRadius: 14, padding: 10 }}>
+            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: W, alignItems: 'center', justifyContent: 'center' }}><Text style={T({ s: 14, w: 800, c: '#13295e' })}>{i + 1}</Text></View>
+            <Text style={T({ s: 16, w: 700 })}>{t}</Text>
+          </View>))}
+      </View>);
+    case 'coins': return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 16 }}>
+        <Coin size={88} />
+        <View style={{ rowGap: 8 }}>
+          <View><Text style={T({ s: 22, w: 800 })}>+5 … 12</Text><Text style={T({ s: 13, o: 0.85 })}>за день с заходом</Text></View>
+          <View><Text style={T({ s: 22, w: 800 })}>+20 … 100</Text><Text style={T({ s: 13, o: 0.85 })}>за достижение</Text></View>
+        </View>
+      </View>);
+    case 'skins': return (
+      <LinearGradient colors={['#1b6e6a', '#2b2f7a', '#0b1a33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={{ borderRadius: 18, padding: 14, paddingBottom: 16, rowGap: 3 }}>
+        <Text style={T({ s: 11, w: 700, o: 0.8, st: { letterSpacing: 0.8 } })}>СЛЕДУЮЩАЯ ПАРА · I</Text>
+        <Text style={T({ s: 19, w: 700 })}>Численные методы</Text>
+        <Text style={T({ s: 14, o: 0.85 })}>08:00 · ауд. 105</Text>
+        <View style={{ position: 'absolute', right: 10, bottom: 10, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}><Text style={T({ s: 15 })}>◐</Text></View>
+      </LinearGradient>);
+    case 'snow': return (
+      <View style={{ height: 130 }}>
+        <View style={{ position: 'absolute', left: -10, right: -10, bottom: 0, height: 34, borderTopLeftRadius: 200, borderTopRightRadius: 200, backgroundColor: W, opacity: 0.95 }} />
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 22, alignItems: 'center' }}>
+          {[30, 44, 60].map((d, j) => <View key={d} style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: W, marginTop: j ? -6 : 0 }} />)}
+        </View>
+      </View>);
+    case 'exam': return (
+      <View style={{ rowGap: 8, alignItems: 'flex-start' }}>
+        <Text style={T({ s: 13.5, w: 700, c: '#b3261e', st: { backgroundColor: '#ffe1de', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5, overflow: 'hidden' } })}>Экзамен · через 3 дня</Text>
+        <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', columnGap: 12, backgroundColor: W, borderRadius: 14, padding: 10, borderLeftWidth: 4, borderLeftColor: '#d93a30' }}>
+          <Text style={T({ s: 26, w: 800, c: '#b3261e', st: { width: 26, textAlign: 'center' } })}>I</Text>
+          <View><Text style={T({ s: 15.5, w: 700, c: '#11131a' })}>Численные методы</Text><Text style={T({ s: 13, w: 600, c: '#b3261e' })}>Экзамен · ауд. 105</Text></View>
+        </View>
+      </View>);
     default: return null;
   }
 }
@@ -133,19 +176,33 @@ export default function WhatsNew() {
     return () => a.stop();
   }, [i, paused, prog]);
   const total = st?.total ?? 0;
+  const coins = st?.wallet?.balance ?? null;
 
   const close = useCallback(() => { setI(null); AsyncStorage.setItem(WHATS_NEW_SEEN_KEY, WHATS_NEW_ID).catch(() => null); }, []);
   useEffect(() => { opener = () => setI(0); return () => { opener = null; }; }, []);
 
-  // Сам больше не открывается (владелец, 10 дек 2026: «вообще убери, вдруг всем подряд покажет»). Выпуск отмечается
-  // просмотренным сразу: по этой отметке NotifBanner ждёт, чтобы не спрашивать разрешение поверх сторис.
-  useEffect(() => { AsyncStorage.setItem(WHATS_NEW_SEEN_KEY, WHATS_NEW_ID).catch(() => null); }, []);
+  // Сам — один раз на выпуск, при серии 3+ дня и только до WHATS_NEW_UNTIL (владелец, 9 дек 2026). После этой даты выпуск
+  // отмечается просмотренным: по этой отметке NotifBanner ждёт, чтобы не спрашивать разрешение поверх сторис.
+  const streakNow = st?.streak ?? 0;
+  useEffect(() => {
+    if (i !== null || path === '/onboarding') return;
+    let alive = true;
+    const t = setTimeout(async () => {
+      try {
+        const [[, gid], [, seen]] = await AsyncStorage.multiGet(['selected_group_id', WHATS_NEW_SEEN_KEY]);
+        if (!alive || seen === WHATS_NEW_ID) return;
+        if (isoOf(dushanbeNow()) > WHATS_NEW_UNTIL) { await AsyncStorage.setItem(WHATS_NEW_SEEN_KEY, WHATS_NEW_ID); return; }
+        if (!gid || !st || streakNow < WHATS_NEW_MIN_STREAK) return;
+        setI(0);
+      } catch { /* нет хранилища */ }
+    }, 2500);
+    return () => { alive = false; clearTimeout(t); };
+  }, [st, streakNow, i, path]);
 
   if (i === null) return null;
   const last = i === LAST;
-  const s = last ? null : SLIDES[i];
-  const bg: [string, string] = s ? s.bg : ['#6b2a07', '#f07a1a'];
-  const pr = progressLine(total);
+  const s = i < WALLET ? SLIDES[i] : null;
+  const bg: [string, string] = s ? s.bg : last ? ['#13295e', '#3f7be0'] : ['#5a3a05', '#d49a1c'];
   const tap = (x: number) => {
     if (x < width * EDGE) setI(n => (n ? n - 1 : 0));
     else if (x > width * (1 - EDGE)) { if (!last) setI(n => (n ?? 0) + 1); }
@@ -156,7 +213,7 @@ export default function WhatsNew() {
     <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
       <LinearGradient colors={bg} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ flex: 1 }}>
         <Pressable style={{ flex: 1 }} onPress={e => tap(e.nativeEvent.pageX)} accessibilityRole="button"
-          accessibilityLabel={last ? 'Ваш огонёк' : `${s!.title}. Нажмите справа — дальше, слева — назад`}>
+          accessibilityLabel={!s ? (last ? 'Спасибо' : 'Ваши монеты') : `${s!.title}. Нажмите справа — дальше, слева — назад`}>
           <View style={{ position: 'absolute', left: 14, right: 14, top: insets.top + 12, flexDirection: 'row', columnGap: 4 }}>
             {Array.from({ length: LAST + 1 }, (_, j) => (
               <View key={j} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' }}>
@@ -192,22 +249,45 @@ export default function WhatsNew() {
                   </View>
                 ) : null}
               </>
+            ) : !last ? (
+              <>
+                {coins !== null ? (
+                  <>
+                    <Text style={T({ s: 13, w: 700, o: 0.8, st: { letterSpacing: 1.4 } })}>ВАШИ МОНЕТЫ</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 12, marginTop: 8 }}>
+                      <Coin size={48} />
+                      <Text style={T({ s: 84, w: 800, st: { lineHeight: 88 } })}>{coins}</Text>
+                    </View>
+                    <Text style={T({ s: 16, o: 0.93, st: { marginTop: 12, lineHeight: 22 } })}>
+                      {coins >= 150 ? 'Хватает на платное оформление карточки (150 монет) — загляните в палитру на карточке «Следующая пара».'
+                        : `Платные оформления карточки — по 150 монет, вам осталось накопить ${150 - coins}. Заходите каждый день, монеты копятся сами.`}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text style={T({ s: 13, w: 700, o: 0.8, st: { letterSpacing: 1.4 } })}>ВАШ ОГОНЁК</Text>
+                    <Text style={T({ s: 84, w: 800, st: { lineHeight: 88, marginTop: 8 } })}>{total}</Text>
+                    <Text style={T({ s: 32, w: 800, st: { lineHeight: 36 } })}>{daysWordRu(total)}</Text>
+                    <Text style={T({ s: 16, o: 0.93, st: { marginTop: 12, lineHeight: 22 } })}>Открывайте расписание каждый день — за дни с заходом копятся монеты.</Text>
+                  </>
+                )}
+              </>
             ) : (
               <>
-                <Text style={T({ s: 13, w: 700, o: 0.8, st: { letterSpacing: 1.4 } })}>ВАШ ОГОНЁК</Text>
-                <Text style={T({ s: 84, w: 800, st: { lineHeight: 88, marginTop: 8 } })}>{total}</Text>
-                <Text style={T({ s: 32, w: 800, st: { lineHeight: 36 } })}>{pr ? `${daysWordRu(total)} из ${pr.goal}` : daysWordRu(total)}</Text>
-                <Text style={T({ s: 16, o: 0.93, st: { marginTop: 12, lineHeight: 22 } })}>
-                  {pr ? `Ещё ${pr.left} ${pr.left === 1 ? 'учебный день' : pr.left < 5 ? 'учебных дня' : 'учебных дней'} — и ${pr.what}.` : 'Всё уже открыто — включайте призы в Кабинете.'}
-                </Text>
-                {pr ? (
-                  <View style={{ marginTop: 16, height: 10, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
-                    <View style={{ height: 10, width: `${Math.round((total / pr.goal) * 100)}%`, backgroundColor: W, borderRadius: 6 }} />
-                  </View>
-                ) : null}
+                <Text style={T({ s: 13, w: 700, o: 0.8, st: { letterSpacing: 1.4 } })}>СПАСИБО</Text>
+                <Text style={T({ s: 32, w: 800, st: { lineHeight: 36, marginTop: 8 } })}>Спасибо, что пользуетесь расписанием</Text>
+                <Text style={T({ s: 16, o: 0.93, st: { marginTop: 12, lineHeight: 22 } })}>Нашли ошибку, что-то работает не так или есть идея — напишите разработчику в любой момент. Ответ — в течение дня.</Text>
+                <View style={{ marginTop: 18, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, padding: 12 }}>
+                  <Text style={T({ s: 11, w: 800, o: 0.8, st: { letterSpacing: 1, marginBottom: 4 } })}>ГДЕ НАПИСАТЬ</Text>
+                  <Text style={T({ s: 15, st: { lineHeight: 21 } })}>Кабинет → в самом низу «Написать разработчику»</Text>
+                </View>
+                <Pressable onPress={() => { close(); router.push('/messages'); }} accessibilityRole="button"
+                  style={({ pressed }) => ({ marginTop: 22, height: 52, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+                  <Text style={T({ s: 16, w: 700, c: '#13295e' })}>Написать разработчику</Text>
+                </Pressable>
                 <Pressable onPress={close} accessibilityRole="button"
-                  style={({ pressed }) => ({ marginTop: 22, height: 52, borderRadius: 16, backgroundColor: W, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
-                  <Text style={T({ s: 16, w: 700, c: '#7a3d00' })}>Понятно</Text>
+                  style={({ pressed }) => ({ marginTop: 10, height: 52, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+                  <Text style={T({ s: 16, w: 700, c: '#FFFFFF' })}>Понятно</Text>
                 </Pressable>
               </>
             )}
