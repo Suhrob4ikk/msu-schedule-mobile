@@ -78,13 +78,17 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
   // Оформление из магазина (src/cardskin) — только у неидущей пары и не у экзамена, как на сайте
   const worn = useCardSkinShown();
   const streakOn = !!useStreak();
-  const brush = !filled && !exam && (skinProp != null || (streakOn && !still));
-  const skinId = !filled && !exam ? (skinProp ?? worn) : 'none';
+  // Оформление — у любой неидущей пары: и у «Сегодня · I пара», и у перемены (они залиты акцентом, но не идут): 9 дек 2026,
+  // жалоба владельца «в карточке ничего не изменилось» — утром и на перемене кнопки-палитры не было вовсе.
+  const isLive = focus.kind === 'live';
+  const brush = !isLive && !exam && (skinProp != null || (streakOn && !still));
+  const skinId = !isLive && !exam ? (skinProp ?? worn) : 'none';
   const skin = skinId !== 'none' ? skinId : null;
+  const look = filled && !skin;   // залита акцентом — только если не надето оформление
   const ink = skin ? skinInk(skin, k) : null;
-  const fg = filled ? k.onAccent : ink ? ink.fg : k.text;
-  const fg2 = filled ? k.onAccent : ink ? ink.fg2 : k.textSecondary;
-  const roomColor = filled ? k.onAccent : ex ? k.typeExamText : ink ? ink.room : k.onAccentSoft;
+  const fg = look ? k.onAccent : ink ? ink.fg : k.text;
+  const fg2 = look ? k.onAccent : ink ? ink.fg2 : k.textSecondary;
+  const roomColor = look ? k.onAccent : ex ? k.typeExamText : ink ? ink.room : k.onAccentSoft;
   const knit = skin === 'knit';
   const openSkins = skinProp == null ? () => openCardSkinPicker() : undefined;
   const cardW = useRef(1);
@@ -98,7 +102,7 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
     ? Math.min(1, Math.max(0, (now - focus.progressFrom) / (focus.targetAt - focus.progressFrom)))
     : null;
   // «Волна» вместо полоски прогресса: идущая пара (и перемена перед следующей) наполняется светом
-  const wave = progress != null && filled && prizes.frame !== 'off' && !still;
+  const wave = progress != null && look && prizes.frame !== 'off' && !still;
 
   const status = leftMs != null
     ? `${focus.pill.toLowerCase()}, ${focus.countdownLabel} ${leftSpoken(Math.max(0, leftMs))}`
@@ -129,7 +133,7 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
   const subjectEl = <Txt t="titleCard" color={fg} style={{ marginTop: 10 }}>{l.subject}</Txt>;
   const metaEl = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6, marginTop: 8, paddingRight: brush ? 40 : 0 }}>
-      <KindBadge type={l.lesson_type} k={k} onAccent={filled} />
+      <KindBadge type={l.lesson_type} k={k} onAccent={look} />
       {l.teacher && (
         <Pressable
           onPress={() => openTeacher(l)}
@@ -154,8 +158,8 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
       accessibilityRole="button"
       accessibilityLabel={blockA11y(block, status)}
       style={{
-        backgroundColor: skin ? 'transparent' : filled ? k.accent : ex ? k.typeExamBg : decor ? mixHex(decor.acc, k.surface, k.mode === 'light' ? 0.13 : 0.22) : k.accentSoft,
-        borderWidth: !skin && !filled && !ex && decor ? 1 : 0,
+        backgroundColor: skin ? 'transparent' : look ? k.accent : ex ? k.typeExamBg : decor ? mixHex(decor.acc, k.surface, k.mode === 'light' ? 0.13 : 0.22) : k.accentSoft,
+        borderWidth: !skin && !look && !ex && decor ? 1 : 0,
         borderColor: decor ? mixHex(decor.acc, k.surface, k.mode === 'light' ? 0.28 : 0.35) : 'transparent',
         borderRadius: RADIUS.lg,
         paddingHorizontal: 16,
@@ -168,7 +172,7 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
       {wave && <LiveWave from={focus.progressFrom!} to={focus.targetAt!} />}
       {/* иней и на идущей паре — светлый на заливке (2 дек 2026, владелец: «хочу так же с узорами») */}
       {skin ? <CardSkinFx id={skin} k={k} brush={brush} radius={RADIUS.lg} /> : <>
-        <HolidayFrost radius={RADIUS.lg} light={filled} noRight={brush} />
+        <HolidayFrost radius={RADIUS.lg} light={look} noRight={brush} />
         <HolidayCardDeco place="focus" radius={RADIUS.lg} />
       </>}
       {/* 1. Пилюля и отсчёт */}
@@ -176,12 +180,12 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
         <View
           style={{
             flexDirection: 'row', alignItems: 'center', columnGap: 6,
-            backgroundColor: filled ? k.accentChip : ink ? ink.pill : k.surface,
+            backgroundColor: look ? k.accentChip : ink ? ink.pill : k.surface,
             borderRadius: RADIUS.pill, paddingHorizontal: 10, paddingVertical: 4,
           }}
         >
-          {filled && <PillDot color={k.onAccent} pulse={focus.kind === 'live' && !still} />}
-          <Txt t="captionStrong" color={filled ? k.onAccent : ex ? k.typeExamText : ink ? ink.pillText : k.onAccentSoft}>
+          {look && <PillDot color={k.onAccent} pulse={focus.kind === 'live' && !still} />}
+          <Txt t="captionStrong" color={look ? k.onAccent : ex ? k.typeExamText : ink ? ink.pillText : k.onAccentSoft}>
             {pill}
           </Txt>
         </View>
