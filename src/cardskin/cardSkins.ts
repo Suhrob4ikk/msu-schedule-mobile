@@ -2,7 +2,7 @@
  * Оформления карточки «Следующая пара» — как на сайте (frontend/src/lib/cardSkins.ts, 10 дек 2026).
  * «Обычная» и «Иней» бесплатно, остальные — за монеты огонька (цены = CARDS в backend services/streak_rules.py,
  * покупка — та же /user/streak/buy, что у снеговиков, id `card_<id>`). Надетое — `card_skin` в AsyncStorage;
- * примерка — только в памяти, до перезапуска приложения. Магазин — шторка с кнопки-палитры на карточке
+ * примерка — только в памяти и только TRY_MS, потом снова шторка (владелец: «достаточно показать, как будет выглядеть»). Магазин — шторка с кнопки-палитры на карточке
  * (CardSkinSheet.tsx); «Потратить монеты» в шторке огонька открывает её на вкладке «Расписание».
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -43,6 +43,9 @@ export function setCardSkin(id: CardSkinId): void {
   emit();
   (id === 'none' ? AsyncStorage.removeItem(KEY) : AsyncStorage.setItem(KEY, id)).catch(() => {});
 }
+
+/** Сколько длится примерка на настоящей карточке. */
+export const TRY_MS = 8000;
 
 export function setCardSkinTry(id: CardSkinId | null): void { trying = id; emit(); }
 

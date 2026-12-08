@@ -2,12 +2,12 @@
  * Магазин оформлений карточки «Следующая пара» — шторка (как на сайте: CardSkinLayer + CardSkinShop, 10 дек 2026).
  * Открывается кнопкой-палитрой на карточке, долгим нажатием на неё и из шторки огонька («Потратить монеты»).
  * Сверху — пример карточки в выбранном оформлении, под ним «Примерить» и «Купить» / «Надеть», ниже плитки.
- * «Примерить» закрывает шторку и надевает оформление на настоящую карточку до перезапуска; полоска сверху
- * экрана — купить или «назад» (снова шторка на том же оформлении). На устройствах владельца всё открыто.
+ * «Примерить» закрывает шторку и показывает оформление на настоящей карточке TRY_MS (8 с, полоска времени), потом
+ * сама возвращает в шторку; в полоске сверху — купить или «назад» (снова шторка на том же оформлении). На устройствах владельца всё открыто.
  * Живёт на вкладке «Расписание» (ScheduleScreen).
  */
-import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheet from '../schedule/BottomSheet';
 import FocusCard from '../schedule/FocusCard';
@@ -19,7 +19,7 @@ import Coin from '../streak/Coin';
 import { buyItem, coinsWord, useStreak } from '../streak/streak';
 import CardSkinFx, { skinInk } from './CardSkinFx';
 import {
-  CARD_SKINS, onOpenCardSkinPicker, openCardSkinPicker, setCardSkin, setCardSkinTry, shopId, skinOf, skinOwned,
+  CARD_SKINS, TRY_MS, onOpenCardSkinPicker, openCardSkinPicker, setCardSkin, setCardSkinTry, shopId, skinOf, skinOwned,
   useCardSkin, useCardSkinTry, type CardSkinId,
 } from './cardSkins';
 
@@ -142,8 +142,19 @@ function TryBar({ k, top }: { k: Tokens; top: number }) {
   const trying = useCardSkinTry();
   const { wallet, has } = useWallet();
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);   // идёт покупка — не уводить в шторку
+  busyRef.current = busy;
   const [error, setError] = useState('');
+  const time = useRef(new Animated.Value(1)).current;
   useEffect(() => { setError(''); }, [trying]);
+  // Показали — и обратно в шторку на том же оформлении
+  useEffect(() => {
+    if (!trying) return;
+    time.setValue(1);
+    Animated.timing(time, { toValue: 0, duration: TRY_MS, easing: Easing.linear, useNativeDriver: true }).start();
+    const t = setTimeout(() => { if (busyRef.current) return; setCardSkinTry(null); openCardSkinPicker(trying); }, TRY_MS);
+    return () => { clearTimeout(t); time.stopAnimation(); };
+  }, [trying, time]);
   if (!trying) return null;
   const s = skinOf(trying);
   const owned = has(s.id);
@@ -159,7 +170,10 @@ function TryBar({ k, top }: { k: Tokens; top: number }) {
   return (
     <View style={{ position: 'absolute', top, left: 12, right: 12, zIndex: 50, elevation: 12, flexDirection: 'row', alignItems: 'center', columnGap: 6,
       paddingVertical: 8, paddingLeft: 4, paddingRight: 8, borderRadius: 18, backgroundColor: k.surface, borderWidth: 1, borderColor: k.border,
-      shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}>
+      shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 }}>
+        <Animated.View style={{ height: 3, backgroundColor: k.accent, transformOrigin: 'left', transform: [{ scaleX: time }] }} />
+      </View>
       <Pressable onPress={back} hitSlop={6} accessibilityRole="button" accessibilityLabel="Вернуться к оформлениям"
         style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name="chevron-back" size={22} color={k.text} />
