@@ -12,6 +12,7 @@ import { useLastFetchOk } from '../api';
 import { onNotesSynced } from '../cloudNotes';
 import { REMINDER_LIFT, useNamesReminderShown } from '../names/NamesReminder';
 import { HolidayBackdrop, HolidayNavDeco } from '../holiday/HolidayDecor';
+import CardSkinSheet from '../cardskin/CardSkinSheet';
 import WeekFinale from '../prizes/WeekFinale';
 import { noteStreakHit } from '../streak/streak';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -910,6 +911,8 @@ export default function ScheduleScreenNew() {
       />
 
       <HolidayNavDeco bottom={0} />
+      {/* Магазин оформлений карточки и полоска примерки (src/cardskin) */}
+      <CardSkinSheet k={k} topInset={insets.top} />
     </View>
   );
 }

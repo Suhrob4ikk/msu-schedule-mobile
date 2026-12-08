@@ -82,7 +82,7 @@ export function HolidayOrn({ size }: { size: number }) {
 /** Новый год: иней в нижних углах карточки «Следующая пара» — первым ребёнком карточки. */
 /** Иней по нижним углам карточки «Следующая / идущая пара» (Новый год). light — на заливке цветом акцента (идущая пара):
  *  светлый узор в обеих темах, иначе голубые линии теряются (2 дек 2026, как на сайте). */
-export function HolidayFrost({ radius, light = false }: { radius: number; light?: boolean }) {
+export function HolidayFrost({ radius, light = false, noRight = false }: { radius: number; light?: boolean; noRight?: boolean }) {
   const { holiday } = useHoliday();
   const k = useTokens();
   if (holiday?.scene !== 'ny') return null;
@@ -90,7 +90,8 @@ export function HolidayFrost({ radius, light = false }: { radius: number; light?
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
       <SvgXml xml={frostSvg(dark)} width={70} height={70} style={{ position: 'absolute', left: 0, bottom: 0 }} />
-      <SvgXml xml={frostSvg(dark, true)} width={70} height={70} style={{ position: 'absolute', right: 0, bottom: 0 }} />
+      {/* noRight — справа кнопка-палитра оформлений: под ней узоров нет (владелец, 10 дек 2026) */}
+      {!noRight && <SvgXml xml={frostSvg(dark, true)} width={70} height={70} style={{ position: 'absolute', right: 0, bottom: 0 }} />}
     </View>
   );
 }

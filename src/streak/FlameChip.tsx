@@ -21,6 +21,8 @@ import { Toggle } from '../profile/rows';
 import { dushanbeNow, isoOf } from '../holiday/holidays';
 import BadgeGrid, { achItems, type AchItem } from './BadgeGrid';
 import Coin from './Coin';
+import { router } from 'expo-router';
+import { openCardSkinPicker } from '../cardskin/cardSkins';
 import {
   STREAK_GOAL, coinsWord, daysWord, onOpenStreakSheet, openStreakSheet, pairClaim, pairStart, readServerStreak, reloadStreak,
   streakAccount, useStreak, type DayMark, type StreakState,
@@ -106,7 +108,12 @@ export function StreakSheetHost({ k }: { k: Tokens }) {
   if (!st) return null;
   return (
     <BottomSheet visible={!!open} onClose={() => setOpen(null)} k={k} label="Серия">
-      {open && <StreakPanel st={st} k={k} saveFirst={open.section === 'save'} />}
+      {open && <StreakPanel st={st} k={k} saveFirst={open.section === 'save'} onSpend={() => {
+        // «Потратить монеты» → вкладка «Расписание», там откроется магазин оформлений карточки
+        setOpen(null);
+        router.navigate('/');
+        openCardSkinPicker();
+      }} />}
     </BottomSheet>
   );
 }
@@ -122,7 +129,7 @@ function dotStyle(mark: DayMark, k: Tokens) {
   }
 }
 
-function StreakPanel({ st, k, saveFirst }: { st: StreakState; k: Tokens; saveFirst: boolean }) {
+function StreakPanel({ st, k, saveFirst, onSpend }: { st: StreakState; k: Tokens; saveFirst: boolean; onSpend: () => void }) {
   const prizes = usePrizes();
   const dark = k.mode !== 'light';
   const next = DAY_MARKS.find(m => m > st.total);
@@ -166,6 +173,18 @@ function StreakPanel({ st, k, saveFirst }: { st: StreakState; k: Tokens; saveFir
           </View>
         )}
       </View>
+      {st.wallet && (
+        <Pressable onPress={onSpend} accessibilityRole="button" accessibilityLabel="Потратить монеты: оформления карточки «Следующая пара»"
+          style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', columnGap: 10, paddingVertical: 10, paddingHorizontal: 12,
+            borderRadius: RADIUS.md, backgroundColor: k.mode === 'light' ? '#fbf3dc' : 'rgba(242,193,78,0.14)', opacity: pressed ? 0.8 : 1 })}>
+          <Coin size={20} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Txt t="labelStrong" color={k.text}>Потратить монеты</Txt>
+            <Txt t="caption" color={k.textSecondary}>Оформления карточки «Следующая пара»</Txt>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={k.textSecondary} />
+        </Pressable>
+      )}
       <View style={{ height: 14 }} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {st.week.map((d, i) => {

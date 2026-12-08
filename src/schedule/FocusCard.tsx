@@ -8,7 +8,7 @@
  */
 import { HolidayFrost, useDecor } from '../holiday/HolidayDecor';
 import { mixHex } from '../holiday/decor';
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, View } from 'react-native';
 import { Tokens, RADIUS } from './tokens';
 import { Focus, blockA11y, leftParts, leftSpoken, plural, roomLines, slotsLabel } from './state';
@@ -17,6 +17,10 @@ import { openRoom, openTeacher } from './LessonRow';
 import HolidayCardDeco from '../holiday/HolidayCardDeco';
 import { usePrizes } from '../prizes/prizes';
 import { FlipCountdown, LiveWave } from '../prizes/FocusPrizes';
+import * as Haptics from 'expo-haptics';
+import CardSkinFx, { PaletteIcon, holoX, skinInk } from '../cardskin/CardSkinFx';
+import { openCardSkinPicker, useCardSkinShown, type CardSkinId } from '../cardskin/cardSkins';
+import { useStreak } from '../streak/streak';
 
 const TICK_MS = 30_000;
 
@@ -34,7 +38,18 @@ function useClock(active: boolean): number {
 
 const SLOP = { top: 16, bottom: 16, left: 8, right: 8 };
 
-function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null }: {
+/** Кнопка-палитра в правом нижнем углу — открывает магазин оформлений (как на сайте, 10 дек 2026). */
+function SkinButton({ color, bottom, onPress }: { color: string; bottom: number; onPress?: () => void }) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel="Оформление карточки"
+      style={({ pressed }) => ({ position: 'absolute', right: 10, bottom, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: 'rgba(127,140,160,0.24)', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+      <PaletteIcon color={color} />
+    </Pressable>
+  );
+}
+
+function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: skinProp }: {
   focus: Focus;
   /** Экзамен / зачёт (examSpan): карточка цвета экзамена, время — сразу на все его пары (вариант А, 30 ноя 2026). */
   exam?: { word: string; until: string; pairs: string; count: number } | null;
@@ -44,6 +59,8 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null }: {
   /** Неподвижная карточка (предпросмотр во «Внешнем виде»): время замерло на
    *  этом моменте — ни тикера отсчёта, ни пульсации точки. */
   stillAt?: number;
+  /** Показать это оформление (пример в магазине) — вместо надетого. */
+  skin?: CardSkinId;
 }) {
   const { block, slot, filled } = focus;
   const decor = useDecor();   // праздник: карточка и плашка цветом праздника (не у идущей пары)
@@ -57,10 +74,20 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null }: {
     if (!still && leftMs != null && leftMs <= 0) onExpire();
   }, [still, leftMs, onExpire]);
 
-  const fg = filled ? k.onAccent : k.text;
-  const fg2 = filled ? k.onAccent : k.textSecondary;
   const ex = exam && !filled ? exam : null;   // идущий экзамен — как идущая пара (заливка акцентом)
-  const roomColor = filled ? k.onAccent : ex ? k.typeExamText : k.onAccentSoft;
+  // Оформление из магазина (src/cardskin) — только у неидущей пары и не у экзамена, как на сайте
+  const worn = useCardSkinShown();
+  const streakOn = !!useStreak();
+  const brush = !filled && !exam && (skinProp != null || (streakOn && !still));
+  const skinId = !filled && !exam ? (skinProp ?? worn) : 'none';
+  const skin = skinId !== 'none' ? skinId : null;
+  const ink = skin ? skinInk(skin, k) : null;
+  const fg = filled ? k.onAccent : ink ? ink.fg : k.text;
+  const fg2 = filled ? k.onAccent : ink ? ink.fg2 : k.textSecondary;
+  const roomColor = filled ? k.onAccent : ex ? k.typeExamText : ink ? ink.room : k.onAccentSoft;
+  const knit = skin === 'knit';
+  const openSkins = skinProp == null ? () => openCardSkinPicker() : undefined;
+  const cardW = useRef(1);
   const pill = exam ? (filled ? `Идёт ${exam.word.toLowerCase()}` : `${exam.word} · ${exam.pairs}`) : focus.pill;
   const l = block.lessons[0];
   const rooms = roomLines(l.room?.name);
@@ -101,7 +128,7 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null }: {
   );
   const subjectEl = <Txt t="titleCard" color={fg} style={{ marginTop: 10 }}>{l.subject}</Txt>;
   const metaEl = (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6, marginTop: 8 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6, marginTop: 8, paddingRight: brush ? 40 : 0 }}>
       <KindBadge type={l.lesson_type} k={k} onAccent={filled} />
       {l.teacher && (
         <Pressable
@@ -120,35 +147,41 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null }: {
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={openSkins && brush ? () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); openSkins(); } : undefined}
+      delayLongPress={500}
+      onLayout={e => { cardW.current = e.nativeEvent.layout.width || 1; }}
+      onTouchMove={skin === 'holo' ? e => { holoX.stopAnimation(); holoX.setValue(Math.min(1, Math.max(0, e.nativeEvent.locationX / cardW.current))); } : undefined}
       accessibilityRole="button"
       accessibilityLabel={blockA11y(block, status)}
       style={{
-        backgroundColor: filled ? k.accent : ex ? k.typeExamBg : decor ? mixHex(decor.acc, k.surface, k.mode === 'light' ? 0.13 : 0.22) : k.accentSoft,
-        borderWidth: !filled && !ex && decor ? 1 : 0,
+        backgroundColor: skin ? 'transparent' : filled ? k.accent : ex ? k.typeExamBg : decor ? mixHex(decor.acc, k.surface, k.mode === 'light' ? 0.13 : 0.22) : k.accentSoft,
+        borderWidth: !skin && !filled && !ex && decor ? 1 : 0,
         borderColor: decor ? mixHex(decor.acc, k.surface, k.mode === 'light' ? 0.28 : 0.35) : 'transparent',
         borderRadius: RADIUS.lg,
         paddingHorizontal: 16,
-        paddingTop: 14,
-        paddingBottom: progress != null && !wave ? 0 : 14,
+        paddingTop: knit ? 28 : 14,
+        paddingBottom: progress != null && !wave ? 0 : knit ? 54 : 14,
         overflow: 'hidden',
       }}
     >
       {/* «Волна» — под содержимым, первым ребёнком (приз, src/prizes/FocusPrizes.tsx) */}
       {wave && <LiveWave from={focus.progressFrom!} to={focus.targetAt!} />}
       {/* иней и на идущей паре — светлый на заливке (2 дек 2026, владелец: «хочу так же с узорами») */}
-      <HolidayFrost radius={RADIUS.lg} light={filled} />
-      <HolidayCardDeco place="focus" radius={RADIUS.lg} />
+      {skin ? <CardSkinFx id={skin} k={k} brush={brush} radius={RADIUS.lg} /> : <>
+        <HolidayFrost radius={RADIUS.lg} light={filled} noRight={brush} />
+        <HolidayCardDeco place="focus" radius={RADIUS.lg} />
+      </>}
       {/* 1. Пилюля и отсчёт */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 6 }}>
         <View
           style={{
             flexDirection: 'row', alignItems: 'center', columnGap: 6,
-            backgroundColor: filled ? k.accentChip : k.surface,
+            backgroundColor: filled ? k.accentChip : ink ? ink.pill : k.surface,
             borderRadius: RADIUS.pill, paddingHorizontal: 10, paddingVertical: 4,
           }}
         >
           {filled && <PillDot color={k.onAccent} pulse={focus.kind === 'live' && !still} />}
-          <Txt t="captionStrong" color={filled ? k.onAccent : ex ? k.typeExamText : k.onAccentSoft}>
+          <Txt t="captionStrong" color={filled ? k.onAccent : ex ? k.typeExamText : ink ? ink.pillText : k.onAccentSoft}>
             {pill}
           </Txt>
         </View>
@@ -193,6 +226,8 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null }: {
           {slotsEl}
         </>
       )}
+
+      {brush && <SkinButton color={ink ? ink.fg2 : k.textSecondary} bottom={knit ? 52 : 10} onPress={openSkins} />}
 
       {/* 5. Прогресс — только в живых состояниях, во всю ширину */}
       {progress != null && !wave && (
