@@ -137,23 +137,9 @@ export default function WhatsNew() {
   const close = useCallback(() => { setI(null); AsyncStorage.setItem(WHATS_NEW_SEEN_KEY, WHATS_NEW_ID).catch(() => null); }, []);
   useEffect(() => { opener = () => setI(0); return () => { opener = null; }; }, []);
 
-  // Сам — один раз на выпуск, когда огонёк виден и группа выбрана
-  useEffect(() => {
-    if (!st || i !== null || path === '/onboarding') return;
-    let alive = true;
-    const t = setTimeout(async () => {
-      try {
-        const [[, gid], [, seen], [, rawDays]] = await AsyncStorage.multiGet(['selected_group_id', WHATS_NEW_SEEN_KEY, 'streak_days']);
-        if (!alive || !gid || seen === WHATS_NEW_ID) return;
-        // новичку — не показывать: это новости для тех, кто пользовался приложением раньше
-        let days: string[] = [];
-        try { days = rawDays ? JSON.parse(rawDays) : []; } catch { /* битая запись — как новичок */ }
-        if (isNewcomer(days)) { await AsyncStorage.setItem(WHATS_NEW_SEEN_KEY, WHATS_NEW_ID); return; }
-        setI(0);
-      } catch { /* нет хранилища */ }
-    }, 2500);
-    return () => { alive = false; clearTimeout(t); };
-  }, [st, i, path]);
+  // Сам больше не открывается (владелец, 10 дек 2026: «вообще убери, вдруг всем подряд покажет»). Выпуск отмечается
+  // просмотренным сразу: по этой отметке NotifBanner ждёт, чтобы не спрашивать разрешение поверх сторис.
+  useEffect(() => { AsyncStorage.setItem(WHATS_NEW_SEEN_KEY, WHATS_NEW_ID).catch(() => null); }, []);
 
   if (i === null) return null;
   const last = i === LAST;
