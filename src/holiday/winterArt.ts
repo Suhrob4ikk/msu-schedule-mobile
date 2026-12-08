@@ -75,3 +75,11 @@ export const WINTER_TRUCK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 </svg>`;
 
 export const WINTER_DRIFT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 31" preserveAspectRatio="none"><defs><linearGradient id="drift" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".42" stop-color="#e9f3fc"/><stop offset="1" stop-color="#9cb6d0"/></linearGradient></defs><path d="M0 23Q9 20 17 22Q28 22 43 14Q55 8 69 13Q84 17 101 14Q118 8 130 12Q149 21 167 20Q186 19 204 12Q227 5 242 11Q262 14 270 10Q295 4 311 10Q331 20 354 15Q377 9 388 13Q402 19 420 15V31H0Z" fill="url(#drift)"/><path d="M0 28Q44 17 67 24T141 21T212 22T282 17T354 23T420 20V31H0Z" fill="#c4d8eb" opacity=".58"/><path d="M13 24Q34 21 51 14m105 10q21-1 41-8m72-1q25-8 39-3m46 6q21-4 30-3" fill="none" stroke="#fff" stroke-linecap="round" opacity=".77"/></svg>';
+
+/** Снегоуборщик по слоям — чтобы снег в кузове рос по мере уборки (владелец 8 дек 2026): задняя часть, снег, передняя. */
+const truckDefs = WINTER_TRUCK.slice(0, WINTER_TRUCK.indexOf('</defs>') + 7);
+const cargoAt = WINTER_TRUCK.indexOf('<path d="M19 30q4-12');
+const cargoEnd = WINTER_TRUCK.indexOf('/>', cargoAt) + 2;
+export const TRUCK_BACK = WINTER_TRUCK.slice(0, cargoAt) + '</svg>';
+export const TRUCK_CARGO = truckDefs + WINTER_TRUCK.slice(cargoAt, cargoEnd) + '</svg>';
+export const TRUCK_FRONT = truckDefs + WINTER_TRUCK.slice(cargoEnd);

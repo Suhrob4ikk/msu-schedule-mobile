@@ -18,7 +18,7 @@ import { Txt } from '../schedule/ui';
 import Coin from '../streak/Coin';
 import { buyItem, coinsWord, useStreak } from '../streak/streak';
 import { useHoliday } from './holidays';
-import { WINTER_DRIFT, WINTER_TRUCK, winterFigure, winterFigures, type FigureId } from './winterArt';
+import { TRUCK_BACK, TRUCK_CARGO, TRUCK_FRONT, WINTER_DRIFT, WINTER_TRUCK, winterFigure, winterFigures, type FigureId } from './winterArt';
 
 const PRICES: Partial<Record<FigureId, number>> = { polar: 100, pom: 100, frost: 100, ears: 100, striped: 100 };
 const WS_KEY = 'winter_ws';
@@ -71,6 +71,8 @@ function Workshop() {
   const [step, setStep] = useState(0);
   const [snow, setSnow] = useState<number[]>(() => Array(ZONES).fill(0.58));
   const [driving, setDriving] = useState(false);
+  // что убирает текущий проезд: участки (сугроб исчезает ровно за ковшом) и сколько снега наберётся в кузов
+  const [sweep, setSweep] = useState<{ zones: number[]; cargoIn: number[]; cargoOut: number[] } | null>(null);
   const [epoch, setEpoch] = useState(0);
   const [buying, setBuying] = useState(false);
   const [error, setError] = useState('');
@@ -166,6 +168,7 @@ function Workshop() {
     Haptics.selectionAsync().catch(() => {});
     const finish = () => {
       setSnow(cur => cur.map((d, z) => (selected.includes(z) ? 0 : d)));
+      setSweep(null);
       if (remove) saveFigure(null);
       setDriving(false);
       setEpoch(e => e + 1);
@@ -174,13 +177,20 @@ function Workshop() {
     setDriving(true);
     const travel = W + TRUCK_W;
     truckX.setValue(-TRUCK_W);
-    // участок пропадает, когда до него доезжает передний ковш
-    for (const z of remove && !selected.includes(0) ? [...selected, 0] : selected) {
-      const at = ((z + 0.5) * zoneW + TRUCK_W * 0.1) / travel * DRIVE_MS;
-      timers.current.push(setTimeout(() => {
-        setSnow(cur => cur.map((d, i) => (i === z ? 0 : d)));
-      }, at));
+    // кузов наполняется по мере уборки: каждый пройденный участок добавляет свою долю (по глубине снега), снеговик — свою
+    const front = (x: number) => x - TRUCK_W * 0.9;          // truckX, при котором ковш доходит до x
+    const total = selected.reduce((sum, z) => sum + snow[z], 0) + (remove ? 0.6 : 0) || 1;
+    const cargoIn: number[] = [-TRUCK_W], cargoOut: number[] = [0];
+    let got = 0;
+    const push = (x: number, v: number) => { cargoIn.push(Math.max(x, cargoIn[cargoIn.length - 1])); cargoOut.push(v / total); };
+    if (remove) { const x = -TRUCK_W + travel * 0.125; push(x - 1, 0); got += 0.6; push(x, got); }
+    for (const z of [...selected].sort((a, b) => a - b)) {
+      push(front(z * zoneW), got);
+      got += snow[z];
+      push(front((z + 1) * zoneW), got);
     }
+    push(W, got);
+    setSweep({ zones: selected, cargoIn, cargoOut });
     // снеговик крутится, взлетает и падает в кузов (владелец 8 дек 2026), потом исчезает
     if (remove) {
       grab.setValue(0);
@@ -189,7 +199,7 @@ function Workshop() {
         Animated.timing(grab, { toValue: 1, duration: DRIVE_MS * 0.1, easing: Easing.linear, useNativeDriver: true }),
       ]).start(() => { setFigure(null); grab.setValue(0); });
     }
-    Animated.timing(truckX, { toValue: W, duration: DRIVE_MS, easing: Easing.linear, useNativeDriver: true }).start(() => finish());
+    Animated.timing(truckX, { toValue: W, duration: DRIVE_MS, easing: Easing.linear, useNativeDriver: false }).start(() => finish());
   }
 
   // как на сайте: кнопки — карточки цвета поверхности, значки цветом акцента (.t-winter-access, .t-winter-menu)
@@ -203,16 +213,32 @@ function Workshop() {
       {/* сугроб: шесть участков одного рисунка, у каждого своя высота */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom, height: WORKSHOP_LIFT, zIndex: 35, elevation: 35 }}>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: DRIFT_H }}>
-          {snow.map((d, z) => (
-            <View key={z} style={{ position: 'absolute', left: z * zoneW, width: zoneW + 1, bottom: 0, height: DRIFT_H, overflow: 'hidden' }}>
-              <View style={{ position: 'absolute', left: -z * zoneW, bottom: 0, width: W, height: DRIFT_H, transformOrigin: 'bottom', transform: [{ scaleY: Math.max(0.001, d) }] }}>
-                <SvgXml xml={WINTER_DRIFT} width={W} height={DRIFT_H} preserveAspectRatio="none" />
-              </View>
-            </View>
-          ))}
+          {snow.map((d, z) => {
+            // участок под ковшом исчезает слева направо, ровно за снегоуборщиком
+            const cut = sweep?.zones.includes(z)
+              ? truckX.interpolate({ inputRange: [z * zoneW - TRUCK_W * 0.9, (z + 1) * zoneW - TRUCK_W * 0.9], outputRange: [0, zoneW + 1], extrapolate: 'clamp' })
+              : null;
+            const left = cut ? Animated.add(cut, z * zoneW) : z * zoneW;
+            const width = cut ? Animated.subtract(zoneW + 1, cut) : zoneW + 1;
+            const inner = cut ? Animated.multiply(Animated.add(cut, z * zoneW), -1) : -z * zoneW;
+            return (
+              <Animated.View key={z} style={{ position: 'absolute', left, width, bottom: 0, height: DRIFT_H, overflow: 'hidden' }}>
+                <Animated.View style={{ position: 'absolute', left: inner, bottom: 0, width: W, height: DRIFT_H, transformOrigin: 'bottom', transform: [{ scaleY: Math.max(0.001, d) }] }}>
+                  <SvgXml xml={WINTER_DRIFT} width={W} height={DRIFT_H} preserveAspectRatio="none" />
+                </Animated.View>
+              </Animated.View>
+            );
+          })}
           {driving && (
             <Animated.View style={{ position: 'absolute', left: 0, bottom: -6, width: TRUCK_W, height: TRUCK_H, transform: [{ translateX: truckX }] }}>
-              <SvgXml xml={WINTER_TRUCK} width={TRUCK_W} height={TRUCK_H} />
+              <SvgXml xml={TRUCK_BACK} width={TRUCK_W} height={TRUCK_H} style={{ position: 'absolute' }} />
+              {sweep && (
+                <Animated.View style={{ position: 'absolute', width: TRUCK_W, height: TRUCK_H, transformOrigin: '30% 70%',
+                  transform: [{ scaleY: truckX.interpolate({ inputRange: sweep.cargoIn, outputRange: sweep.cargoOut.map(v => Math.max(0.03, v)), extrapolate: 'clamp' }) }] }}>
+                  <SvgXml xml={TRUCK_CARGO} width={TRUCK_W} height={TRUCK_H} />
+                </Animated.View>
+              )}
+              <SvgXml xml={TRUCK_FRONT} width={TRUCK_W} height={TRUCK_H} style={{ position: 'absolute' }} />
             </Animated.View>
           )}
         </View>
