@@ -29,7 +29,7 @@ const DRIFT_H = 22;
 const ZONES = 6;
 const REVEAL_MS = 1100;
 const TRUCK_W = 92, TRUCK_H = 36, DRIVE_MS = 4700;
-type Panel = 'menu' | 'figures' | 'build' | 'result' | 'select' | null;
+type Panel = 'menu' | 'figures' | 'build' | 'result' | null;
 
 /** Видна ли мастерская — для высоты экранов и карточек над меню. */
 export function useWorkshopOn(): boolean {
@@ -210,7 +210,7 @@ function Workshop() {
         </View>
 
         {figure && panel !== 'result' && (
-          <Pressable onPress={greet} disabled={driving || panel === 'select'} accessibilityRole="button" accessibilityLabel="Поприветствовать снеговика"
+          <Pressable onPress={greet} disabled={driving} accessibilityRole="button" accessibilityLabel="Поприветствовать снеговика"
             style={{ position: 'absolute', left: 6, bottom: 2, width: 30, height: 40 }}>
             <Animated.View style={{ width: 30, height: 40, transformOrigin: 'bottom',
               transform: [{ rotate: sway.interpolate({ inputRange: [0, 0.23, 0.53, 1], outputRange: ['0deg', '-10deg', '6deg', '0deg'] }) }] }}>
@@ -225,7 +225,7 @@ function Workshop() {
           </Pressable>
         )}
 
-        {!driving && panel !== 'select' && (
+        {!driving && (
           <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); open(panel ? null : 'menu'); }} hitSlop={6}
             accessibilityRole="button" accessibilityLabel="Зимняя мастерская" accessibilityState={{ expanded: !!panel }}
             style={{ position: 'absolute', right: 6, bottom: 2, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
@@ -245,33 +245,13 @@ function Workshop() {
               <Circle cx={12} cy={10.5} r={3.5} stroke={fg} strokeWidth={1.6} fill="none" />
               <Path d="M9.2 12.7a5.3 5.3 0 1 0 5.6 0M12 17v.4" stroke={fg} strokeWidth={1.6} strokeLinecap="round" fill="none" />
             </MenuButton>
-            <MenuButton label="Убрать" hint="Убрать снег" k={k} glass={glass} disabled={!figure && !snow.some(Boolean)} onPress={() => open('select')}>
-              <Path d="m14 10 5-5m-2-2 4 4m-3-3 2-2M8.5 12.5l3-3 3 3-3 3M7 11l6 6-3 3a4.2 4.2 0 0 1-6-6Z" stroke={fg} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            </MenuButton>
+            {/* «Убрать» — картинками (владелец 8 дек 2026): снегоуборщик — только снег; со снеговиком в кузове — и снеговика */}
+            <TruckButton hint="Убрать снег" k={k} disabled={!snow.some(Boolean)} onPress={() => clearAll(false)} />
+            {figure && <TruckButton hint="Убрать снег и снеговика" k={k} rider={figure} onPress={() => clearAll(true)} />}
           </View>
         )}
 
       </View>
-
-      {panel === 'select' && (
-        <View accessibilityRole="menu" style={{ position: 'absolute', right: 6, bottom: bottom + WORKSHOP_LIFT + 4, zIndex: 60, elevation: 60, width: 250, maxWidth: W - 12,
-          padding: 6, rowGap: 6, borderRadius: 14, backgroundColor: k.surface, borderWidth: 1, borderColor: k.border,
-          shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12 }}>
-          <Pressable onPress={() => clearAll(false)} disabled={!snow.some(Boolean)} accessibilityRole="button" accessibilityState={{ disabled: !snow.some(Boolean) }}
-            style={{ minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: snow.some(Boolean) ? k.accent : k.surface2 }}>
-            <Txt t="labelStrong" color={snow.some(Boolean) ? k.onAccent : k.textSecondary}>Убрать снег</Txt>
-          </Pressable>
-          {figure && (
-            <Pressable onPress={() => clearAll(true)} accessibilityRole="button"
-              style={{ minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: k.accent }}>
-              <Txt t="labelStrong" color={k.onAccent}>Убрать снег и снеговика</Txt>
-            </Pressable>
-          )}
-          <Pressable onPress={() => open(null)} accessibilityRole="button" style={{ minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt t="labelStrong" color={k.textSecondary}>Отмена</Txt>
-          </Pressable>
-        </View>
-      )}
 
       {(panel === 'figures' || panel === 'build' || panel === 'result') && (
         <View accessibilityViewIsModal style={{ position: 'absolute', left: 12, right: 12, bottom: bottom + WORKSHOP_LIFT + 8, zIndex: 60, elevation: 60,
@@ -355,6 +335,23 @@ function MenuButton({ hint, k, disabled, onPress, children }: {
       style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
         backgroundColor: pressed ? k.surface2 : 'transparent', opacity: disabled ? 0.45 : 1 })}>
       <Svg width={22} height={22} viewBox="0 0 24 24">{children}</Svg>
+    </Pressable>
+  );
+}
+
+function TruckButton({ hint, k, disabled, rider, onPress }: {
+  hint: string; k: ReturnType<typeof useTokens>; disabled?: boolean; rider?: FigureId; onPress: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={hint} accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => ({ width: 62, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: pressed ? k.surface2 : 'transparent', opacity: disabled ? 0.45 : 1 })}>
+      <SvgXml xml={WINTER_TRUCK} width={54} height={21} />
+      {rider && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 12, top: 0 }}>
+          <SvgXml xml={figXml(rider, 3, `rider${rider}`)} width={19} height={25} />
+        </View>
+      )}
     </Pressable>
   );
 }
