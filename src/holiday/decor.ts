@@ -105,19 +105,21 @@ function navDeco(kind: Nav, dark: boolean): string {
   return SV('0 0 360 30', s, 'preserveAspectRatio="none"');
 }
 
-/** Иней в углу карточки «Следующая пара» (Новый год). */
+/** Большая снежинка в углу карточки «Следующая пара» (Новый год; 8 дек 2026, владелец: прежний иней был похож на ветки). */
 export function frostSvg(dark: boolean, flip = false): string {
-  const c = dark ? '#cfe3ff' : '#7fb0e6';
-  let s = `<g stroke="${c}" stroke-width="1" fill="none" stroke-linecap="round">`;
-  const br = (x: number, y: number, a: number, l: number, d: number) => {
-    if (d > 3 || l < 4) return;
-    const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l;
-    s += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
-    br(x + (x2 - x) * 0.5, y + (y2 - y) * 0.5, a - 0.7, l * 0.45, d + 1); br(x + (x2 - x) * 0.5, y + (y2 - y) * 0.5, a + 0.7, l * 0.45, d + 1);
-    br(x2, y2, a - 0.35, l * 0.55, d + 1); br(x2, y2, a + 0.35, l * 0.55, d + 1);
-  };
-  [-1.1, -0.7, -0.3, 0.1].forEach(a => br(0, 70, a, 34, 0));
-  return SV('0 0 70 70', (flip ? `<g transform="translate(70 0) scale(-1 1)">${s}</g>` : s) + '</g>');
+  const c = dark ? '#e4efff' : '#8fb6e4', cx = 26, cy = 44, r = 20;
+  let d = '';
+  const pt = (a: number, l: number) => `${(cx + Math.cos(a) * l).toFixed(1)} ${(cy + Math.sin(a) * l).toFixed(1)}`;
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 - Math.PI / 2;
+    d += `M${cx} ${cy}L${pt(a, r)}`;
+    for (const [at, len] of [[0.5, 6], [0.78, 4]]) {
+      const bx = cx + Math.cos(a) * r * at, by = cy + Math.sin(a) * r * at;
+      for (const s of [-1, 1]) d += `M${bx.toFixed(1)} ${by.toFixed(1)}l${(Math.cos(a + s * 0.9) * len).toFixed(1)} ${(Math.sin(a + s * 0.9) * len).toFixed(1)}`;
+    }
+  }
+  const s = `<g opacity="${dark ? 0.85 : 0.9}"><path d="${d}" stroke="${c}" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="${cx}" cy="${cy}" r="2.6" fill="${c}"/></g>`;
+  return SV('0 0 70 70', flip ? `<g transform="translate(70 0) scale(-1 1)">${s}</g>` : s);
 }
 
 type Bg = Decor['bg'];
