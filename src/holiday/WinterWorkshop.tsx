@@ -8,7 +8,7 @@
  * на сайте; у прокрутки экранов и плавающих кнопок — запас useWorkshopLift(), сугроб экрана (HolidayNavDeco) прячется.
  */
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, PanResponder, Pressable, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, useWindowDimensions, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -69,7 +69,6 @@ function Workshop() {
   const [choice, choose] = useState<FigureId>('classic');
   const [figure, setFigure] = useState<FigureId | null>(null);
   const [step, setStep] = useState(0);
-  const [areas, setAreas] = useState<number[]>([]);
   const [snow, setSnow] = useState<number[]>(() => Array(ZONES).fill(0.58));
   const [driving, setDriving] = useState(false);
   const [epoch, setEpoch] = useState(0);
@@ -81,7 +80,6 @@ function Workshop() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const owned: FigureId[] = ['classic', ...((wallet?.owned ?? []) as FigureId[])];
   const points = wallet?.balance ?? 0;
-  const removesFigure = figure !== null && areas.includes(0);
 
   useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => {}); }, []);
   useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
@@ -114,7 +112,6 @@ function Workshop() {
 
   function open(next: Panel) {
     if (driving) return;
-    if (next === 'select') setAreas([]);
     setError('');
     setPanel(next);
   }
@@ -158,49 +155,17 @@ function Workshop() {
 
   // выбор участков: нажатие или провести пальцем
   const zoneW = W / ZONES;
-  const usable = (z: number) => snow[z] > 0 || (z === 0 && !!figure);
-  const stroke = useRef<{ zone: number; select: boolean } | null>(null);
-  const live = useRef({ areas, usable, zoneW });
-  live.current = { areas, usable, zoneW };
-  function mark(from: number, to: number, select: boolean) {
-    setAreas(cur => {
-      const s = new Set(cur);
-      for (let z = Math.min(from, to); z <= Math.max(from, to); z++) {
-        if (!live.current.usable(z)) continue;
-        if (select) s.add(z); else s.delete(z);
-      }
-      return [...s];
-    });
-  }
-  const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: e => {
-      const z = Math.min(ZONES - 1, Math.max(0, Math.floor(e.nativeEvent.locationX / live.current.zoneW)));
-      stroke.current = { zone: z, select: !live.current.areas.includes(z) };
-      mark(z, z, stroke.current.select);
-    },
-    onPanResponderMove: (_e, g) => {
-      const s = stroke.current;
-      if (!s) return;
-      const z = Math.min(ZONES - 1, Math.max(0, Math.floor(g.moveX / live.current.zoneW)));
-      if (z === s.zone) return;
-      mark(s.zone, z, s.select);
-      s.zone = z;
-    },
-    onPanResponderRelease: () => { stroke.current = null; },
-    onPanResponderTerminate: () => { stroke.current = null; },
-  })).current;
-
-  function clearSelected() {
-    if (!areas.length || driving) return;
-    const selected = [...areas];
-    const remove = removesFigure;
+  /** Убрать весь снег; withFigure — и снеговика (владелец 8 дек 2026: выбирать участки было непонятно — два готовых выбора). */
+  function clearAll(withFigure: boolean) {
+    if (driving) return;
+    const selected = snow.map((d, z) => (d > 0 ? z : -1)).filter(z => z >= 0);
+    const remove = withFigure && figure !== null;
     setPanel(null);
+    if (!selected.length && !remove) return;
+    Haptics.selectionAsync().catch(() => {});
     const finish = () => {
       setSnow(cur => cur.map((d, z) => (selected.includes(z) ? 0 : d)));
       if (remove) saveFigure(null);
-      setAreas([]);
       setDriving(false);
       setEpoch(e => e + 1);
     };
@@ -209,7 +174,7 @@ function Workshop() {
     const travel = W + TRUCK_W;
     truckX.setValue(-TRUCK_W);
     // участок пропадает, когда до него доезжает передний ковш
-    for (const z of selected) {
+    for (const z of remove && !selected.includes(0) ? [...selected, 0] : selected) {
       const at = ((z + 0.5) * zoneW + TRUCK_W * 0.1) / travel * DRIVE_MS;
       timers.current.push(setTimeout(() => {
         setSnow(cur => cur.map((d, i) => (i === z ? 0 : d)));
@@ -222,7 +187,6 @@ function Workshop() {
   // как на сайте: кнопки — карточки цвета поверхности, значки цветом акцента (.t-winter-access, .t-winter-menu)
   const fg = k.accentText;
   const glass = k.surface;
-  const ice = k.mode === 'light' ? 'rgba(46,74,102,0.35)' : 'rgba(200,225,255,0.35)';
   const bottom = TAB_H;
   const price = PRICES[choice] ?? 0;
 
@@ -281,41 +245,30 @@ function Workshop() {
               <Circle cx={12} cy={10.5} r={3.5} stroke={fg} strokeWidth={1.6} fill="none" />
               <Path d="M9.2 12.7a5.3 5.3 0 1 0 5.6 0M12 17v.4" stroke={fg} strokeWidth={1.6} strokeLinecap="round" fill="none" />
             </MenuButton>
-            <MenuButton label="Убрать" hint="Выбрать, что убрать" k={k} glass={glass} disabled={!figure && !snow.some(Boolean)} onPress={() => open('select')}>
+            <MenuButton label="Убрать" hint="Убрать снег" k={k} glass={glass} disabled={!figure && !snow.some(Boolean)} onPress={() => open('select')}>
               <Path d="m14 10 5-5m-2-2 4 4m-3-3 2-2M8.5 12.5l3-3 3 3-3 3M7 11l6 6-3 3a4.2 4.2 0 0 1-6-6Z" stroke={fg} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             </MenuButton>
           </View>
         )}
 
-        {panel === 'select' && (
-          <View {...pan.panHandlers} accessibilityLabel="Участки на сугробе"
-            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, flexDirection: 'row' }}>
-            {/* как .t-winter-brush на сайте: шесть колонок, линия снизу, выбранная — залита и обведена */}
-            {Array.from({ length: ZONES }, (_, z) => {
-              const sel = areas.includes(z), ok = usable(z);
-              return (
-                <View key={z} pointerEvents="none" style={{ flex: 1, borderBottomWidth: ok ? 2 : 0, borderBottomColor: ice,
-                  borderLeftWidth: z ? 1 : 0, borderLeftColor: ice,
-                  ...(sel ? { backgroundColor: 'rgba(120,170,255,0.15)', borderWidth: 2, borderColor: k.accentText } : null) }} />
-              );
-            })}
-          </View>
-        )}
       </View>
 
       {panel === 'select' && (
-        <View style={{ position: 'absolute', right: 6, bottom: bottom + WORKSHOP_LIFT + 4, zIndex: 60, elevation: 60, flexDirection: 'row', alignItems: 'center', columnGap: 4,
-          padding: 4, paddingLeft: 12, borderRadius: 14, backgroundColor: k.surface, borderWidth: 1, borderColor: k.border,
+        <View accessibilityRole="menu" style={{ position: 'absolute', right: 6, bottom: bottom + WORKSHOP_LIFT + 4, zIndex: 60, elevation: 60, width: 250, maxWidth: W - 12,
+          padding: 6, rowGap: 6, borderRadius: 14, backgroundColor: k.surface, borderWidth: 1, borderColor: k.border,
           shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12 }}>
-          <Txt t="small" color={k.text} accessibilityLiveRegion="polite">
-            {removesFigure ? 'Снеговик тоже будет убран' : areas.length ? 'Снег выбран' : 'Проведите по снегу'}
-          </Txt>
-          <Pressable onPress={() => open(null)} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }} accessibilityRole="button">
-            <Txt t="labelStrong" color={k.textSecondary}>Отмена</Txt>
+          <Pressable onPress={() => clearAll(false)} disabled={!snow.some(Boolean)} accessibilityRole="button" accessibilityState={{ disabled: !snow.some(Boolean) }}
+            style={{ minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: snow.some(Boolean) ? k.accent : k.surface2 }}>
+            <Txt t="labelStrong" color={snow.some(Boolean) ? k.onAccent : k.textSecondary}>Убрать снег</Txt>
           </Pressable>
-          <Pressable onPress={clearSelected} disabled={!areas.length} accessibilityRole="button" accessibilityState={{ disabled: !areas.length }}
-            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10, justifyContent: 'center', backgroundColor: areas.length ? k.accent : k.surface2 }}>
-            <Txt t="labelStrong" color={areas.length ? k.onAccent : k.textSecondary}>Убрать</Txt>
+          {figure && (
+            <Pressable onPress={() => clearAll(true)} accessibilityRole="button"
+              style={{ minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: k.accent }}>
+              <Txt t="labelStrong" color={k.onAccent}>Убрать снег и снеговика</Txt>
+            </Pressable>
+          )}
+          <Pressable onPress={() => open(null)} accessibilityRole="button" style={{ minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Txt t="labelStrong" color={k.textSecondary}>Отмена</Txt>
           </Pressable>
         </View>
       )}
