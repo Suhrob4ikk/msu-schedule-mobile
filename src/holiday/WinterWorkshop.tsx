@@ -77,6 +77,7 @@ function Workshop() {
   const truckX = useRef(new Animated.Value(-TRUCK_W)).current;
   const sway = useRef(new Animated.Value(0)).current;
   const flakes = useRef(new Animated.Value(0)).current;
+  const grab = useRef(new Animated.Value(0)).current;   // снегоуборщик подхватывает снеговика: 0 → 1
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const owned: FigureId[] = ['classic', ...((wallet?.owned ?? []) as FigureId[])];
   const points = wallet?.balance ?? 0;
@@ -178,8 +179,15 @@ function Workshop() {
       const at = ((z + 0.5) * zoneW + TRUCK_W * 0.1) / travel * DRIVE_MS;
       timers.current.push(setTimeout(() => {
         setSnow(cur => cur.map((d, i) => (i === z ? 0 : d)));
-        if (z === 0 && remove) setFigure(null);
       }, at));
+    }
+    // снеговик крутится, взлетает и падает в кузов (владелец 8 дек 2026), потом исчезает
+    if (remove) {
+      grab.setValue(0);
+      Animated.sequence([
+        Animated.delay(DRIVE_MS * 0.025),
+        Animated.timing(grab, { toValue: 1, duration: DRIVE_MS * 0.1, easing: Easing.linear, useNativeDriver: true }),
+      ]).start(() => { setFigure(null); grab.setValue(0); });
     }
     Animated.timing(truckX, { toValue: W, duration: DRIVE_MS, easing: Easing.linear, useNativeDriver: true }).start(() => finish());
   }
@@ -211,12 +219,21 @@ function Workshop() {
 
         {figure && panel !== 'result' && (
           <Pressable onPress={greet} disabled={driving} accessibilityRole="button" accessibilityLabel="Поприветствовать снеговика"
-            style={{ position: 'absolute', left: 6, bottom: 2, width: 30, height: 40 }}>
-            <Animated.View style={{ width: 30, height: 40, transformOrigin: 'bottom',
-              transform: [{ rotate: sway.interpolate({ inputRange: [0, 0.23, 0.53, 1], outputRange: ['0deg', '-10deg', '6deg', '0deg'] }) }] }}>
-              <SvgXml xml={figXml(figure, 3, 'standing')} width={30} height={40} />
+            style={{ position: 'absolute', left: 4, bottom: 2, width: 36, height: 48 }}>
+            <Animated.View style={{ width: 36, height: 48,
+              opacity: grab.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
+              transform: [
+                { translateX: grab.interpolate({ inputRange: [0, 0.3, 0.65, 1], outputRange: [0, 3, 10, 20] }) },
+                { translateY: grab.interpolate({ inputRange: [0, 0.3, 0.65, 1], outputRange: [0, -4, -20, -14] }) },
+                { rotate: grab.interpolate({ inputRange: [0, 0.3, 0.65, 1], outputRange: ['0deg', '160deg', '470deg', '720deg'] }) },
+                { scale: grab.interpolate({ inputRange: [0, 0.3, 0.65, 1], outputRange: [1, 0.95, 0.75, 0.4] }) },
+              ] }}>
+              <Animated.View style={{ width: 36, height: 48, transformOrigin: 'bottom',
+                transform: [{ rotate: sway.interpolate({ inputRange: [0, 0.23, 0.53, 1], outputRange: ['0deg', '-10deg', '6deg', '0deg'] }) }] }}>
+                <SvgXml xml={figXml(figure, 3, 'standing')} width={36} height={48} />
+              </Animated.View>
             </Animated.View>
-            <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -7, top: -22, opacity: flakes.interpolate({ inputRange: [0, 0.32, 1], outputRange: [0, 1, 0] }),
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -4, top: -20, opacity: flakes.interpolate({ inputRange: [0, 0.32, 1], outputRange: [0, 1, 0] }),
               transform: [{ translateY: flakes.interpolate({ inputRange: [0, 1], outputRange: [7, -6] }) }] }}>
               <Svg width={44} height={32} viewBox="0 0 44 32">
                 <Path d="M9 12v8m-4-4h8M22 4v6m-3-3h6m9 11v8m-4-4h8" stroke={fg} strokeWidth={1.65} strokeLinecap="round" />
