@@ -70,6 +70,7 @@ function Shop({ k, initial, onClose }: { k: Tokens; initial?: CardSkinId; onClos
   const { wallet, free, has } = useWallet();
   const [look, setLook] = useState<CardSkinId>(initial ?? worn);
   const [busy, setBusy] = useState(false);
+  const [sure, setSure] = useState(false);   // покупка — со второго нажатия (владелец: «вдруг случайно нажму»)
   const [error, setError] = useState('');
   const shown = skinOf(look);
   const owned = has(shown.id);
@@ -79,9 +80,11 @@ function Shop({ k, initial, onClose }: { k: Tokens; initial?: CardSkinId; onClos
   async function act() {
     setError('');
     if (on || busy || short) return;
+    if (!owned && !sure) { setSure(true); return; }
     setBusy(true);
     const err = await buyAndWear(shown.id, owned);
     setBusy(false);
+    setSure(false);
     if (err) setError(err); else onClose();
   }
 
@@ -97,8 +100,13 @@ function Shop({ k, initial, onClose }: { k: Tokens; initial?: CardSkinId; onClos
       <View style={{ flexDirection: 'row', columnGap: 8 }}>
         {!on && shown.id !== 'none' && <Btn k={k} label="Примерить" kind="plain" onPress={() => { setCardSkinTry(shown.id); onClose(); }} />}
         <Btn k={k} kind={on ? 'worn' : owned ? 'fill' : 'buy'} coin={!on && !owned && !busy} disabled={busy || on || short} onPress={act}
-          label={busy ? 'Покупаем…' : on ? 'Надето' : owned ? 'Надеть' : `Купить за ${shown.price}`} />
+          label={busy ? 'Покупаем…' : on ? 'Надето' : owned ? 'Надеть' : sure ? `Да, купить за ${shown.price}` : `Купить за ${shown.price}`} />
       </View>
+      {sure && !owned && wallet && (
+        <Txt t="caption" color={k.textSecondary}>
+          Спишется {shown.price} {coinsWord(shown.price)}, останется {wallet.balance - shown.price}
+        </Txt>
+      )}
       {short && wallet && (
         <Txt t="caption" color={k.textSecondary}>
           Не хватает {shown.price - wallet.balance} {coinsWord(shown.price - wallet.balance)} — монеты дают за дни с заходом и достижения
@@ -110,7 +118,7 @@ function Shop({ k, initial, onClose }: { k: Tokens; initial?: CardSkinId; onClos
           const ink = s.id !== 'none' ? skinInk(s.id, k) : null;
           return (
             <View key={s.id} style={{ width: '33.333%', padding: 4 }}>
-              <Pressable onPress={() => { setError(''); setLook(s.id); }} accessibilityRole="radio" accessibilityState={{ checked: sel }} accessibilityLabel={s.name}
+              <Pressable onPress={() => { setError(''); setSure(false); setLook(s.id); }} accessibilityRole="radio" accessibilityState={{ checked: sel }} accessibilityLabel={s.name}
                 style={{ padding: 5, rowGap: 4, borderRadius: 16, backgroundColor: k.bg, borderWidth: 2, borderColor: sel ? k.accent : 'transparent' }}>
                 <View style={{ height: 62, borderRadius: 12, overflow: 'hidden', backgroundColor: ink ? 'transparent' : k.accentSoft, paddingHorizontal: 10, paddingTop: s.id === 'knit' ? 10 : 8 }}>
                   <CardSkinFx id={s.id} k={k} mini radius={12} />
@@ -142,11 +150,12 @@ function TryBar({ k, top }: { k: Tokens; top: number }) {
   const trying = useCardSkinTry();
   const { wallet, has } = useWallet();
   const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);   // идёт покупка — не уводить в шторку
-  busyRef.current = busy;
+  const [sure, setSure] = useState(false);   // покупка — со второго нажатия (владелец: «вдруг случайно нажму»)
+  const busyRef = useRef(false);   // идёт покупка или ждём «Да, купить» — не уводить в шторку
+  busyRef.current = busy || sure;
   const [error, setError] = useState('');
   const time = useRef(new Animated.Value(1)).current;
-  useEffect(() => { setError(''); }, [trying]);
+  useEffect(() => { setError(''); setSure(false); }, [trying]);
   // Показали — и обратно в шторку на том же оформлении
   useEffect(() => {
     if (!trying) return;
@@ -162,7 +171,9 @@ function TryBar({ k, top }: { k: Tokens; top: number }) {
   const back = () => { setCardSkinTry(null); openCardSkinPicker(s.id); };
   async function take() {
     if (busy || short) return;
+    if (!owned && !sure) { setSure(true); time.stopAnimation(); return; }
     setBusy(true);
+    setSure(false);
     const err = await buyAndWear(s.id, owned);
     setBusy(false);
     setError(err);
@@ -171,7 +182,7 @@ function TryBar({ k, top }: { k: Tokens; top: number }) {
     <View style={{ position: 'absolute', top, left: 12, right: 12, zIndex: 50, elevation: 12, flexDirection: 'row', alignItems: 'center', columnGap: 6,
       paddingVertical: 8, paddingLeft: 4, paddingRight: 8, borderRadius: 18, backgroundColor: k.surface, borderWidth: 1, borderColor: k.border,
       shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, opacity: sure ? 0 : 1 }}>
         <Animated.View style={{ height: 3, backgroundColor: k.accent, transformOrigin: 'left', transform: [{ scaleX: time }] }} />
       </View>
       <Pressable onPress={back} hitSlop={6} accessibilityRole="button" accessibilityLabel="Вернуться к оформлениям"
@@ -181,14 +192,14 @@ function TryBar({ k, top }: { k: Tokens; top: number }) {
       <Pressable onPress={back} style={{ flex: 1, minWidth: 0 }} accessibilityRole="button" accessibilityLabel={`Примерка: ${s.name}. Вернуться к оформлениям`}>
         <Txt t="labelStrong" color={k.text} numberOfLines={1}>Примерка · {s.name}</Txt>
         <Txt t="caption" color={k.textSecondary} numberOfLines={2}>
-          {error || (short && wallet ? `Не хватает ${s.price - wallet.balance} — копите монеты огоньком` : 'Видно у следующей пары, пока она не началась')}
+          {error || (sure ? `Спишется ${s.price} ${coinsWord(s.price)} — нажмите ещё раз` : short && wallet ? `Не хватает ${s.price - wallet.balance} — копите монеты огоньком` : 'Видно у следующей пары, пока она не началась')}
         </Txt>
       </Pressable>
       <Pressable onPress={take} disabled={busy || short} accessibilityRole="button" accessibilityLabel={owned ? 'Надеть' : `Купить за ${s.price}`}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', columnGap: 5, paddingHorizontal: 14, minHeight: 40, borderRadius: RADIUS.md,
           backgroundColor: owned ? k.accent : 'rgba(242,193,78,0.2)', opacity: busy || short ? 0.55 : pressed ? 0.8 : 1 })}>
-        {!owned && <Coin size={15} />}
-        <Txt t="button" color={owned ? k.onAccent : k.mode === 'light' ? '#a2700e' : '#ffd27a'}>{busy ? '…' : owned ? 'Надеть' : String(s.price)}</Txt>
+        {!owned && !sure && <Coin size={15} />}
+        <Txt t="button" color={owned ? k.onAccent : k.mode === 'light' ? '#a2700e' : '#ffd27a'}>{busy ? '…' : owned ? 'Надеть' : sure ? 'Да, купить' : String(s.price)}</Txt>
       </Pressable>
     </View>
   );
