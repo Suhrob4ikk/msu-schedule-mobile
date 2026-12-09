@@ -14,7 +14,7 @@ export const PRIZE_NAMES: Record<PrizeId, string> = {
 
 /** Монеты за достижение (7 дек 2026; те же числа — ACH_COINS в backend services/streak_rules.py и на сайте). */
 export const ACH_COINS: Record<string, number> = {
-  explorer: 20, share: 30, rooms: 30, early: 40, teacher: 40, names: 40,
+  explorer: 20, share: 30, rooms: 30, early: 40, teacher: 40, names: 70, namer: 100,
   weeks3: 50, zero: 50, d50: 60, d75: 80, d100: 100, term: 100, snowmen: 100,
 };
 
@@ -35,6 +35,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'explorer', name: 'Следопыт', how: 'Побывать везде: Расписание, Педагоги, Аудитории, Изменения, Сравнение и Кабинет', icon: 'compass-outline' },   // приз «Ранний доступ» убран 10 дек 2026 — только монеты
   { id: 'share', name: 'Позвал своих', how: 'Поделиться ссылкой на расписание в три разных дня', icon: 'link-outline' },
   { id: 'names', name: 'Летописец', how: 'Помочь узнать полные имена трёх преподавателей — ответить в опросе на сайте', icon: 'create-outline', prize: 'final' },
+  { id: 'namer', name: 'Первым назвал', how: 'Первым предложить полное имя преподавателя — и чтобы разработчик его утвердил', icon: 'id-card-outline' },
   { id: 'd50', name: 'Месяц с расписанием', how: 'Открыть расписание в 30 дней — не обязательно подряд', icon: 'calendar-outline', prize: 'flame' },
   { id: 'd75', name: 'Небо над Душанбе', how: 'Открыть расписание в 40 дней — не обязательно подряд', icon: 'partly-sunny-outline', prize: 'sky' },
   { id: 'd100', name: 'Полсотни', how: 'Открыть расписание в 50 дней — не обязательно подряд', icon: 'trophy-outline', prize: 'frame' },
