@@ -92,6 +92,8 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
   const knit = skin === 'knit';
   const openSkins = skinProp == null ? () => openCardSkinPicker() : undefined;
   const cardW = useRef(1);
+  const rubbed = useRef(false);   // «Голограмму» натирали пальцем — это не нажатие
+  const touchX = useRef(0), touchY = useRef(0);
   const pill = exam ? (filled ? `Идёт ${exam.word.toLowerCase()}` : `${exam.word} · ${exam.pairs}`) : focus.pill;
   const l = block.lessons[0];
   const rooms = roomLines(l.room?.name);
@@ -150,11 +152,19 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
 
   return (
     <Pressable
-      onPress={onPress}
-      onLongPress={openSkins && brush ? () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); openSkins(); } : undefined}
+      onPress={() => { if (!rubbed.current) onPress(); }}
+      onLongPress={openSkins && brush ? () => { if (rubbed.current) return; Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); openSkins(); } : undefined}
       delayLongPress={500}
       onLayout={e => { cardW.current = e.nativeEvent.layout.width || 1; }}
-      onTouchMove={skin === 'holo' ? e => { holoX.stopAnimation(); holoX.setValue(Math.min(1, Math.max(0, e.nativeEvent.locationX / cardW.current))); } : undefined}
+      // «Голограмма»: перелив за пальцем. Палец не отдаём прокрутке (cancelable=false) — иначе при «натирании» уезжал
+      // экран или шторка (9 дек 2026, владелец); натёр — нажатие не считается, карточка не открывается.
+      cancelable={skin === 'holo' ? false : undefined}
+      onTouchStart={skin === 'holo' ? e => { rubbed.current = false; touchX.current = e.nativeEvent.pageX; touchY.current = e.nativeEvent.pageY; } : undefined}
+      onTouchMove={skin === 'holo' ? e => {
+        const ne = e.nativeEvent;
+        if (Math.abs(ne.pageX - touchX.current) + Math.abs(ne.pageY - touchY.current) > 10) rubbed.current = true;
+        holoX.stopAnimation(); holoX.setValue(Math.min(1, Math.max(0, ne.locationX / cardW.current)));
+      } : undefined}
       accessibilityRole="button"
       accessibilityLabel={blockA11y(block, status)}
       style={{
@@ -164,7 +174,8 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
         borderRadius: RADIUS.lg,
         paddingHorizontal: 16,
         paddingTop: knit ? 28 : 14,
-        paddingBottom: progress != null && !wave ? 0 : knit ? 54 : 14,
+        // свитер: внизу узор (52 px) — место под ним нужно и с полоской времени, иначе узор ложится на «Лекция» и ФИО
+        paddingBottom: knit ? 54 : progress != null && !wave ? 0 : 14,
         overflow: 'hidden',
       }}
     >
