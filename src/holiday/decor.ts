@@ -37,19 +37,36 @@ const ORN = {
 };
 const santa = () => SV('0 0 24 20', `<path d="M3 15C5 7 11 2 18 4c-3 1-4 4-3 11z" fill="#d62d3a"/><rect x="1" y="14" width="17" height="4.5" rx="2.2" fill="#fff" stroke="#dfe7f2" stroke-width=".6"/><circle cx="19.5" cy="4.5" r="2.6" fill="#fff" stroke="#dfe7f2" stroke-width=".6"/>`);
 
+// Лампочки гирлянды — те же, что на сайте (+ голубая и сиреневая, 9 дек 2026)
+const BULB_COLORS = [
+  ['#ffc76b', '#a85b22'], ['#ff9564', '#a13d25'], ['#ffdb87', '#b27a24'], ['#ffa2a7', '#a73a48'],
+  ['#a9efd2', '#3e8771'], ['#9fd0ff', '#2f5f9e'], ['#d4b0ff', '#6a3fa8'],
+];
+const BULB_X = [28, 67, 111, 155, 201, 244, 289, 334];
+const BULB_Y = [9, 14, 17, 17, 14.7, 12, 8.5, 5.2];
+const BULB_BASE = [0, 1, 2, 3, 0, 4, 2, 1];
+/** Кадров в круге: в каждом кадре меняет цвет только половина лампочек (через одну), каждая проходит все 7 цветов. */
+export const BULB_FRAMES = 2 * BULB_COLORS.length;
+/** Цвет лампочки i в кадре f: чётные меняются в чётных кадрах, нечётные — в нечётных; шаг 3 из 7 — все цвета по кругу. */
+function bulbTone(i: number, f: number): number {
+  const changes = Math.floor((f + (i % 2)) / 2);
+  return (BULB_BASE[i] + 3 * changes) % BULB_COLORS.length;
+}
+
 type Gar = 'bulbs' | 'blossom' | 'mimosa' | 'pennants' | 'bunting' | 'lanterns';
 function garland(kind: Gar, dark: boolean, shift = 0): string {
   if (kind === 'bulbs') {
-    const cols = ['#ff4d5e', '#ffd34d', '#3ddc84', '#4db8ff', '#d64dff'];
-    let path = 'M0 2', s = '', n = 0;
-    for (let k = 0; k < 4; k++) path += ` Q${k * 90 + 45} 16 ${(k + 1) * 90} 2`;
-    s += `<path d="${path}" stroke="${dark ? '#2b3a2b' : '#3a4a3a'}" stroke-width="1.4" fill="none"/>`;
-    for (let k = 0; k < 4; k++) for (let j = 1; j <= 5; j++) {
-      const t = j / 6, x = k * 90 + t * 90, y = (1 - t) * (1 - t) * 2 + 2 * (1 - t) * t * 16 + t * t * 2, c = cols[(n + shift) % 5];
-      s += `<g><circle cx="${x}" cy="${y + 6}" r="7" fill="${c}" opacity="${dark ? 0.35 : 0.22}"/><rect x="${x - 1.6}" y="${y - 0.5}" width="3.2" height="3" rx=".8" fill="#444"/><ellipse cx="${x}" cy="${y + 6}" rx="2.8" ry="4" fill="${c}" stroke="rgba(0,0,0,.18)" stroke-width=".5"/><ellipse cx="${x - 0.9}" cy="${y + 4.6}" rx=".8" ry="1.2" fill="#fff" opacity=".8"/></g>`;
-      n++;
-    }
-    return SV('0 0 360 26', s, 'preserveAspectRatio="none"');
+    // Как на сайте (components/holiday/decor.ts): 8 стеклянных лампочек на одном изгибе провода — 9 дек 2026, владелец:
+    // «в приложении гирлянд много, на 4 блока разделены». Без CSS-анимаций (RN их не рисует): цвет меняется сменой
+    // кадров (garCycle) — кадр f, лампочка i: см. bulbTone.
+    const glow = dark ? 0.76 : 0.5;
+    const defs = BULB_COLORS.map(([bright, edge], i) => `<radialGradient id="glass${i}" cx=".36" cy=".32" r=".73"><stop offset="0" stop-color="#fffcdb"/><stop offset=".37" stop-color="${bright}"/><stop offset=".84" stop-color="${edge}"/><stop offset="1" stop-color="#54372b"/></radialGradient><radialGradient id="light${i}"><stop offset="0" stop-color="${bright}" stop-opacity=".95"/><stop offset=".46" stop-color="${bright}" stop-opacity=".36"/><stop offset="1" stop-color="${bright}" stop-opacity="0"/></radialGradient>`).join('');
+    const wire = 'M0 3 Q90 24 180 16 Q270 11 360 3';
+    const lights = BULB_X.map((x, i) => {
+      const y = BULB_Y[i], tone = bulbTone(i, shift);
+      return `<g transform="translate(${x} ${y})"><circle cy="9" r="17" fill="url(#light${tone})" opacity="${glow}"/><rect x="-2.7" y="-.5" width="5.4" height="6.1" rx="1" fill="#495459"/><path d="M-2 1.3H2m-4 1.5H2" stroke="#94a0a2" opacity=".66" stroke-width=".6"/><circle cy="10" r="6.1" fill="url(#glass${tone})" stroke="#fff4dc" stroke-opacity=".22" stroke-width=".65"/><ellipse cx="-2.2" cy="7.6" rx="1.85" ry=".86" fill="#fff" opacity=".9" transform="rotate(-30 -2.2 7.6)"/><circle cx="-3.4" cy="9.1" r=".55" fill="#fff" opacity=".59"/></g>`;
+    }).join('');
+    return SV('0 0 360 39', `<defs>${defs}</defs><path d="${wire}" stroke="#242d35" stroke-width="2.1" fill="none"/><path d="${wire}" stroke="#a3aeb2" stroke-width=".55" fill="none" transform="translate(0 -.55)"/>${lights}`, 'preserveAspectRatio="none"');
   }
   if (kind === 'bunting' || kind === 'pennants') {
     const cols = kind === 'bunting' ? ['#DC161D', '#ffffff', '#197B30'] : ['#ff5f6d', '#ffc371', '#3ddc84', '#4db8ff', '#a55eea'];
@@ -147,8 +164,8 @@ export function decorFor(scene: SceneId, dark: boolean): Decor {
   const hit = cache.get(key);
   if (hit) return hit;
   const p = PER[scene], i = dark ? 1 : 0;
-  // лампочки меняют цвет (9 дек 2026, владелец): ещё 4 варианта со сдвигом палитры, как на сайте
-  const garCycle = p.gar === 'bulbs' ? [1, 2, 3, 4].map(sh => garland('bulbs', dark, sh)) : [];
+  // лампочки меняют цвет (9 дек 2026, владелец): остальные кадры круга (bulbTone)
+  const garCycle = p.gar === 'bulbs' ? Array.from({ length: BULB_FRAMES - 1 }, (_, f) => garland('bulbs', dark, f + 1)) : [];
   const d: Decor = { gar: garland(p.gar, dark), garCycle, nav: navDeco(p.nav, dark), hat: p.hat(), orn: p.orn(dark), pill: p.pill, acc: p.acc, bg: p.bg[i], top: p.top[i] };
   cache.set(key, d);
   return d;

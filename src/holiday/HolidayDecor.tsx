@@ -6,7 +6,7 @@
  */
 import { useWorkshopOn } from './WinterWorkshop';
 import { memo, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTokens } from '../schedule/tokens';
@@ -41,7 +41,8 @@ function Strip({ xml, height }: { xml: string; height: number }) {
 /** Гирлянда — в самом низу шапки, свисает на 18 dp ниже неё (родитель — шапка, position relative). */
 // Лампочки меняют цвет (9 дек 2026, владелец, как на сайте): поверх нижнего слоя плавно проявляется следующий вариант
 // палитры, потом он становится нижним. Шаг — 2,6 с; при «уменьшить движение» в системе — не мигает.
-const GAR_STEP = 2600, GAR_FADE = 900;
+// 9 дек 2026, владелец: «лучше плавно» — переход почти всё время шага, с мягким началом и концом
+const GAR_STEP = 3200, GAR_FADE = 2600;
 export const HolidayGarland = memo(function HolidayGarland() {
   const d = useDecor();
   const all = d ? [d.gar, ...d.garCycle] : [];
@@ -54,7 +55,7 @@ export const HolidayGarland = memo(function HolidayGarland() {
     if (!cycles) return;
     let alive = true;
     const t = setInterval(() => {
-      Animated.timing(fade, { toValue: 1, duration: GAR_FADE, useNativeDriver: true }).start(({ finished }) => {
+      Animated.timing(fade, { toValue: 1, duration: GAR_FADE, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(({ finished }) => {
         if (!finished || !alive) return;
         setI(n => n + 1);   // верхний слой гасим уже после перерисовки нижнего (эффект ниже) — без мигания
       });
@@ -65,12 +66,14 @@ export const HolidayGarland = memo(function HolidayGarland() {
   useEffect(() => { const r = requestAnimationFrame(() => fade.setValue(0)); return () => cancelAnimationFrame(r); }, [i, fade]);
   if (!d) return null;
   const n = all.length;
+  // стеклянные лампочки (Новый год) крупнее — как на сайте: 36 px, свисают на 29 ниже шапки
+  const garH = d.garCycle.length ? 36 : 24, garDrop = d.garCycle.length ? 29 : 18;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: -18, height: 24, zIndex: 5, elevation: 5 }}>
-      <Strip xml={all[i % n]} height={24} />
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: -garDrop, height: garH, zIndex: 5, elevation: 5 }}>
+      <Strip xml={all[i % n]} height={garH} />
       {cycles && (
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-          <Strip xml={all[(i + 1) % n]} height={24} />
+          <Strip xml={all[(i + 1) % n]} height={garH} />
         </Animated.View>
       )}
     </View>
