@@ -418,7 +418,7 @@ function Workshop() {
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6 }}>
                 <Coin size={18} />
-                <Txt t="small" color={k.textSecondary}>{points} {coinsWord(points)} · +{wallet?.per_day ?? 5} за каждый день с заходом</Txt>
+                <Txt t="small" color={k.textSecondary}>{points} {coinsWord(points)}</Txt>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
                 {winterFigures.map(({ id, name }) => {
