@@ -8,6 +8,8 @@ type SceneId = 'ny' | 'navruz' | 'mar8' | 'sep1' | 'indep' | 'eid';
 
 export interface Decor {
   gar: string; nav: string; hat: string; orn: string;
+  /** Лампочки другого цвета (сдвиг палитры) — гирлянда по очереди переходит в них (HolidayGarland); пусто — не мигает. */
+  garCycle: string[];
   /** Плашка «Следующая пара»: фон и текст. */
   pill: [string, string];
   /** Цвет праздника — для оттенка карточек. */
@@ -36,14 +38,14 @@ const ORN = {
 const santa = () => SV('0 0 24 20', `<path d="M3 15C5 7 11 2 18 4c-3 1-4 4-3 11z" fill="#d62d3a"/><rect x="1" y="14" width="17" height="4.5" rx="2.2" fill="#fff" stroke="#dfe7f2" stroke-width=".6"/><circle cx="19.5" cy="4.5" r="2.6" fill="#fff" stroke="#dfe7f2" stroke-width=".6"/>`);
 
 type Gar = 'bulbs' | 'blossom' | 'mimosa' | 'pennants' | 'bunting' | 'lanterns';
-function garland(kind: Gar, dark: boolean): string {
+function garland(kind: Gar, dark: boolean, shift = 0): string {
   if (kind === 'bulbs') {
     const cols = ['#ff4d5e', '#ffd34d', '#3ddc84', '#4db8ff', '#d64dff'];
     let path = 'M0 2', s = '', n = 0;
     for (let k = 0; k < 4; k++) path += ` Q${k * 90 + 45} 16 ${(k + 1) * 90} 2`;
     s += `<path d="${path}" stroke="${dark ? '#2b3a2b' : '#3a4a3a'}" stroke-width="1.4" fill="none"/>`;
     for (let k = 0; k < 4; k++) for (let j = 1; j <= 5; j++) {
-      const t = j / 6, x = k * 90 + t * 90, y = (1 - t) * (1 - t) * 2 + 2 * (1 - t) * t * 16 + t * t * 2, c = cols[n % 5];
+      const t = j / 6, x = k * 90 + t * 90, y = (1 - t) * (1 - t) * 2 + 2 * (1 - t) * t * 16 + t * t * 2, c = cols[(n + shift) % 5];
       s += `<g><circle cx="${x}" cy="${y + 6}" r="7" fill="${c}" opacity="${dark ? 0.35 : 0.22}"/><rect x="${x - 1.6}" y="${y - 0.5}" width="3.2" height="3" rx=".8" fill="#444"/><ellipse cx="${x}" cy="${y + 6}" rx="2.8" ry="4" fill="${c}" stroke="rgba(0,0,0,.18)" stroke-width=".5"/><ellipse cx="${x - 0.9}" cy="${y + 4.6}" rx=".8" ry="1.2" fill="#fff" opacity=".8"/></g>`;
       n++;
     }
@@ -145,7 +147,9 @@ export function decorFor(scene: SceneId, dark: boolean): Decor {
   const hit = cache.get(key);
   if (hit) return hit;
   const p = PER[scene], i = dark ? 1 : 0;
-  const d: Decor = { gar: garland(p.gar, dark), nav: navDeco(p.nav, dark), hat: p.hat(), orn: p.orn(dark), pill: p.pill, acc: p.acc, bg: p.bg[i], top: p.top[i] };
+  // лампочки меняют цвет (9 дек 2026, владелец): ещё 4 варианта со сдвигом палитры, как на сайте
+  const garCycle = p.gar === 'bulbs' ? [1, 2, 3, 4].map(sh => garland('bulbs', dark, sh)) : [];
+  const d: Decor = { gar: garland(p.gar, dark), garCycle, nav: navDeco(p.nav, dark), hat: p.hat(), orn: p.orn(dark), pill: p.pill, acc: p.acc, bg: p.bg[i], top: p.top[i] };
   cache.set(key, d);
   return d;
 }

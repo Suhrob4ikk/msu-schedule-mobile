@@ -5,8 +5,8 @@
  * иней в нижних углах карточки «Следующая пара» (`HolidayFrost`). Нажатия не ловят. Без праздника — ничего.
  */
 import { useWorkshopOn } from './WinterWorkshop';
-import { memo } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { memo, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTokens } from '../schedule/tokens';
@@ -39,12 +39,40 @@ function Strip({ xml, height }: { xml: string; height: number }) {
 }
 
 /** Гирлянда — в самом низу шапки, свисает на 18 dp ниже неё (родитель — шапка, position relative). */
+// Лампочки меняют цвет (9 дек 2026, владелец, как на сайте): поверх нижнего слоя плавно проявляется следующий вариант
+// палитры, потом он становится нижним. Шаг — 2,6 с; при «уменьшить движение» в системе — не мигает.
+const GAR_STEP = 2600, GAR_FADE = 900;
 export const HolidayGarland = memo(function HolidayGarland() {
   const d = useDecor();
+  const all = d ? [d.gar, ...d.garCycle] : [];
+  const [i, setI] = useState(0);
+  const fade = useRef(new Animated.Value(0)).current;
+  const [still, setStill] = useState(false);
+  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {}); }, []);
+  const cycles = all.length > 1 && !still;
+  useEffect(() => {
+    if (!cycles) return;
+    let alive = true;
+    const t = setInterval(() => {
+      Animated.timing(fade, { toValue: 1, duration: GAR_FADE, useNativeDriver: true }).start(({ finished }) => {
+        if (!finished || !alive) return;
+        setI(n => n + 1);   // верхний слой гасим уже после перерисовки нижнего (эффект ниже) — без мигания
+      });
+    }, GAR_STEP);
+    return () => { alive = false; clearInterval(t); fade.stopAnimation(); };
+  }, [cycles, fade]);
+  // нижний слой уже стал тем же цветом, что верхний, — теперь верхний можно спрятать
+  useEffect(() => { const r = requestAnimationFrame(() => fade.setValue(0)); return () => cancelAnimationFrame(r); }, [i, fade]);
   if (!d) return null;
+  const n = all.length;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: -18, height: 24, zIndex: 5, elevation: 5 }}>
-      <Strip xml={d.gar} height={24} />
+      <Strip xml={all[i % n]} height={24} />
+      {cycles && (
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+          <Strip xml={all[(i + 1) % n]} height={24} />
+        </Animated.View>
+      )}
     </View>
   );
 });
