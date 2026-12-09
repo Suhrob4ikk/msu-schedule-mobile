@@ -13,7 +13,7 @@ import { useTokens } from '../schedule/tokens';
 import { Txt } from '../schedule/ui';
 import { saveUnlocked } from '../prizes/prizes';
 import { dushanbeNow, isoOf } from '../holiday/holidays';
-import { STREAK_GOAL, openStreakSheet, useStreak } from './streak';
+import { openStreakSheet, useStreak } from './streak';
 import { achItems, type AchItem } from './BadgeGrid';
 
 const SEEN = 'ach_seen';
@@ -27,9 +27,8 @@ export default function AchToast() {
 
   useEffect(() => {
     if (!st) { void saveUnlocked([]); return; }
-    const open = st.total >= STREAK_GOAL || list.some(a => a.id === 'weeks3' && a.got);
-    void saveUnlocked(open ? list.filter(a => a.got && a.prize).map(a => a.prize!) : []);
-    if (!open) return;
+    // с 9 дек 2026 достижения и их призы — с первого дня (раньше раздел открывался на 21-м)
+    void saveUnlocked(list.filter(a => a.got && a.prize).map(a => a.prize!));
     let alive = true, timer: ReturnType<typeof setTimeout> | null = null;
     AsyncStorage.getItem(SEEN).then(raw => {
       if (!alive) return;

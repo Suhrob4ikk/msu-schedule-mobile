@@ -199,13 +199,14 @@ function StreakPanel({ st, k, saveFirst, onSpend }: { st: StreakState; k: Tokens
           );
         })}
       </View>
-      {!ready ? <View style={{ height: 240 }} /> : !open ? <PrizeTeaser k={k} left={Math.max(0, STREAK_GOAL - st.total)} /> : (
+      {/* Достижения видны с первого дня (9 дек 2026, владелец, как на сайте) — до 21-го дня ниже ещё замки призов за дни */}
+      {!ready ? <View style={{ height: 240 }} /> : (
         <>
           <Txt t="sectionTitle" color={k.textSecondary} style={{ marginTop: 20, marginBottom: 8 }}>
             Достижения · {list.filter(a => a.got).length} из {list.length}
           </Txt>
           <BadgeGrid list={list} k={k} />
-          <PrizeSwitches k={k} list={list} />
+          {open ? <PrizeSwitches k={k} list={list} /> : <PrizeTeaser k={k} left={Math.max(0, STREAK_GOAL - st.total)} />}
         </>
       )}
       {!saveFirst && ready && <View style={{ marginTop: 16 }}><SaveBox k={k} /></View>}
