@@ -14,7 +14,7 @@ import { buyItem, coinsWord, useStreak } from '../streak/streak';
 import { useHoliday } from './holidays';
 import { TRUCK_BACK, TRUCK_CARGO, TRUCK_FRONT, WINTER_DRIFT, WINTER_TRUCK, winterFigure, winterFigures, type FigureId } from './winterArt';
 
-import { DRAG_THRESHOLD, UNDO_MS, WINTER_STORAGE_KEY, freeX, readSnowmen, snowmanX, type Snowman } from './winterPlacement';
+import { DRAG_THRESHOLD, UNDO_MS, WINTER_STORAGE_KEY, freeX, newSnowman, readSnowmen, snowmanX, storedSnowmen, type Snowman } from './winterPlacement';
 
 const figureName = (id: FigureId) => winterFigures.find(figure => figure.id === id)?.name ?? id;
 const PRICES: Partial<Record<FigureId, number>> = { polar: 100, pom: 100, frost: 100, ears: 100, striped: 100 };
@@ -73,13 +73,13 @@ function Workshop() {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [removed, setRemoved] = useState<Snowman | null>(null);
   const [sinking, setSinking] = useState<Drag | null>(null);
-  const [popped, setPopped] = useState<FigureId | null>(null);
+  const [popped, setPopped] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [snow, setSnow] = useState<number[]>(() => Array(ZONES).fill(0.58));
   const [driving, setDriving] = useState(false);
   // что убирает текущий проезд: участки (сугроб исчезает ровно за ковшом) и сколько снега наберётся в кузов
   const [sweep, setSweep] = useState<{
-    zones: number[]; cargoIn: number[]; cargoOut: number[]; pickups: Partial<Record<FigureId, number>>;
+    zones: number[]; cargoIn: number[]; cargoOut: number[]; pickups: Record<string, number>;
   } | null>(null);
   const [epoch, setEpoch] = useState(0);
   const [buying, setBuying] = useState(false);
@@ -94,7 +94,7 @@ function Workshop() {
   const points = wallet?.balance ?? 0;
 
   const panelOpen = panel !== null && panel !== 'menu';
-  const placed = (id: FigureId) => items.some(item => item.id === id);
+  const onDriftCount = (id: FigureId) => items.filter(item => item.id === id).length;
   const rider = items[0]?.id;
 
   useEffect(() => {
@@ -118,13 +118,13 @@ function Workshop() {
       if (!active) return;
       const { items: saved, legacy } = readSnowmen(raw);
       setItems(saved);
-      if (legacy) storageWrite = storageWrite.then(() => AsyncStorage.setItem(WINTER_STORAGE_KEY, JSON.stringify({ items: saved }))).catch(() => {});
+      if (legacy) storageWrite = storageWrite.then(() => AsyncStorage.setItem(WINTER_STORAGE_KEY, storedSnowmen(saved))).catch(() => {});
     }).catch(() => {}).finally(() => { if (active) setLoaded(true); });
     return () => { active = false; };
   }, []);
   function saveItems(next: Snowman[]) {
     setItems(next);
-    const json = JSON.stringify({ items: next });
+    const json = storedSnowmen(next);
     storageWrite = storageWrite.then(() => AsyncStorage.setItem(WINTER_STORAGE_KEY, json)).catch(() => {});
   }
 
@@ -143,16 +143,11 @@ function Workshop() {
 
   function open(next: Panel) {
     if (driving || drag || !loaded) return;
-    if (next === 'figures') {
-      const available = winterFigures.filter(option => !placed(option.id));
-      choose((available.find(option => owned.includes(option.id)) ?? available[0])?.id ?? choice);
-    }
     setError('');
     setPanel(next);
   }
 
   async function build() {
-    if (placed(choice)) return;
     if (!owned.includes(choice)) {
       const price = PRICES[choice] ?? 0;
       if (points < price || buying) return;
@@ -167,15 +162,15 @@ function Workshop() {
   }
 
   function addBall() {
-    if (step >= 3 || placed(choice)) return;
+    if (step >= 3) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     const next = step + 1;
     setStep(next);
     if (next === 3) {
-      const reserved = removed && removed.id !== choice ? [...items, removed] : items;
-      saveItems([...items, { id: choice, x: freeX(reserved, W, FIGURE_W) }]);
-      setPopped(choice);
-      if (removed?.id === choice) closeUndo();
+      const reserved = removed ? [...items, removed] : items;
+      const made = newSnowman(choice, freeX(reserved, W, FIGURE_W));
+      saveItems([...items, made]);
+      setPopped(made.key);
       setPanel('result');
       clearTimeout(revealTimer.current);
       revealTimer.current = setTimeout(() => setPanel(cur => cur === 'result' ? null : cur), REVEAL_MS);
@@ -189,7 +184,7 @@ function Workshop() {
   }
 
   function remove(item: Snowman, pose: Drag) {
-    saveItems(items.filter(entry => entry.id !== item.id));
+    saveItems(items.filter(entry => entry.key !== item.key));
     setPopped(null);
     setRemoved(item);
     countdown.setValue(1);
@@ -204,9 +199,9 @@ function Workshop() {
   }
 
   function restore() {
-    if (removed && !placed(removed.id)) {
+    if (removed && !items.some(entry => entry.key === removed.key)) {
       saveItems([...items, removed]);
-      setPopped(removed.id);
+      setPopped(removed.key);
       sink.stopAnimation();
       setSinking(null);
     }
@@ -221,6 +216,7 @@ function Workshop() {
   function dragPose(event: GestureResponderEvent, start: NonNullable<typeof gesture.current>): Drag {
     const { pageX, pageY } = event.nativeEvent;
     return {
+      key: start.item.key,
       id: start.item.id,
       x: snowmanX(snowmanX(start.item.x, W, FIGURE_W) + (pageX - start.x) / W, W, FIGURE_W),
       dy: Math.max(0, Math.min(75, pageY - start.y)),
@@ -247,7 +243,7 @@ function Workshop() {
     if (!start.moved) { greet(); return; }
     const next = dragPose(event, start);
     if (next.over) remove(start.item, next);
-    else saveItems(items.map(entry => entry.id === next.id ? { ...entry, x: next.x } : entry));
+    else saveItems(items.map(entry => entry.key === next.key ? { ...entry, x: next.x } : entry));
   }
 
   const zoneW = W / ZONES;
@@ -270,13 +266,13 @@ function Workshop() {
     if (reduce) { finish(); return; }
     setDriving(true);
     truckX.setValue(-TRUCK_W);
-    const pickups: Partial<Record<FigureId, number>> = {};
+    const pickups: Record<string, number> = {};
     const loads = selected.map(z => ({
       start: z * zoneW - TRUCK_W * 0.9, end: (z + 1) * zoneW - TRUCK_W * 0.9, amount: snow[z],
     }));
     for (const item of passengers) {
       const at = snowmanX(item.x, W, FIGURE_W) * W + FIGURE_W / 2 - TRUCK_W * 0.28;
-      pickups[item.id] = at;
+      pickups[item.key] = at;
       loads.push({ start: at, end: at + (W + TRUCK_W) * 0.035, amount: 0.6 });
     }
     const total = loads.reduce((sum, load) => sum + load.amount, 0);
@@ -329,10 +325,10 @@ function Workshop() {
           )}
         </View>
 
-        {items.filter(item => panel !== 'result' || item.id !== popped).map(item => (
-          <StandingSnowman key={item.id} item={item} width={W} reduce={reduce} color={fg}
-            pose={drag?.id === item.id ? drag : null} popped={popped === item.id}
-            disabled={driving || panelOpen} truckX={truckX} pickup={sweep?.pickups[item.id]}
+        {items.filter(item => panel !== 'result' || item.key !== popped).map(item => (
+          <StandingSnowman key={item.key} item={item} width={W} reduce={reduce} color={fg}
+            pose={drag?.key === item.key ? drag : null} popped={popped === item.key}
+            disabled={driving || panelOpen} truckX={truckX} pickup={sweep?.pickups[item.key]}
             start={event => startGesture(item, event)} move={moveGesture} end={endGesture}
             cancel={() => { gesture.current = null; setDrag(null); }} />
         ))}
@@ -427,18 +423,19 @@ function Workshop() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
                 {winterFigures.map(({ id, name }) => {
                   const sel = id === choice;
-                  const onDrift = placed(id);
+                  const count = onDriftCount(id);
+                  const onDrift = count > 0 && owned.includes(id);
                   return (
                     <View key={id} style={{ width: '33.333%', padding: 4 }}>
                       <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); choose(id); setError(''); }}
                         accessibilityRole="radio" accessibilityState={{ selected: sel }} accessibilityLabel={onDrift ? name + ', на сугробе' : name}
                         style={{ alignItems: 'center', paddingVertical: 8, borderRadius: 14, borderWidth: 2,
                           borderColor: sel ? k.accent : k.border, backgroundColor: sel ? k.surface2 : 'transparent' }}>
-                        <SvgXml xml={figXml(id, 3, `g${id}`)} width={36} height={48} style={{ opacity: onDrift ? 0.55 : 1 }} />
+                        <SvgXml xml={figXml(id, 3, `g${id}`)} width={36} height={48} />
                         <Txt t="captionStrong" color={k.text}>{name}</Txt>
                         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 3 }}>
                           {!onDrift && id !== 'classic' && !owned.includes(id) && <Coin size={12} />}
-                          <Txt t="caption" color={onDrift ? fg : k.textSecondary}>{onDrift ? 'На сугробе' : id === 'classic' ? 'Бесплатно' : owned.includes(id) ? 'Открыт' : PRICES[id] ?? 0}</Txt>
+                          <Txt t="caption" color={onDrift ? fg : k.textSecondary}>{onDrift ? 'На сугробе' + (count > 1 ? ' · ' + count : '') : id === 'classic' ? 'Бесплатно' : owned.includes(id) ? 'Открыт' : PRICES[id] ?? 0}</Txt>
                         </View>
                       </Pressable>
                     </View>
@@ -448,8 +445,8 @@ function Workshop() {
               {error ? <Txt t="small" color={k.statusOffline} accessibilityLiveRegion="polite">{error}</Txt> : null}
               {(() => {
                 const has = owned.includes(choice);
-                const off = placed(choice) || buying || (!has && points < price);
-                const text = placed(choice) ? 'Уже на сугробе' : has ? 'Лепить' : buying ? 'Открываем…' : points < price ? `Не хватает ${price - points} ${coinsWord(price - points)}` : `Открыть за ${price} ${coinsWord(price)}`;
+                const off = buying || (!has && points < price);
+                const text = has ? 'Лепить' : buying ? 'Открываем…' : points < price ? `Не хватает ${price - points} ${coinsWord(price - points)}` : `Открыть за ${price} ${coinsWord(price)}`;
                 return (
                   <Pressable onPress={build} disabled={off} accessibilityRole="button" accessibilityState={{ disabled: off }}
                     style={{ minHeight: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: off ? k.surface2 : k.accent }}>

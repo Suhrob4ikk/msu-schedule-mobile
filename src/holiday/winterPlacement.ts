@@ -1,9 +1,21 @@
 import { winterFigures, type FigureId } from './winterArt';
 
-export type Snowman = { id: FigureId; x: number };
+/** key — свой у каждого снеговика на сугробе: одинаковых можно ставить сколько угодно (владелец 9 дек 2026). */
+export type Snowman = { key: string; id: FigureId; x: number };
 export const WINTER_STORAGE_KEY = 'winter_ws';
 export const UNDO_MS = 5000;
 export const DRAG_THRESHOLD = 6;
+
+let counter = 0;
+export function newSnowman(id: FigureId, x: number): Snowman {
+  counter += 1;
+  return { key: id + '-' + Date.now().toString(36) + '-' + counter, id, x };
+}
+
+/** Для хранения: только вид и место (key создаётся заново при чтении). */
+export function storedSnowmen(items: Snowman[]): string {
+  return JSON.stringify({ items: items.map(({ id, x }) => ({ id, x })) });
+}
 
 export function readSnowmen(raw: string | null): { items: Snowman[]; legacy: boolean } {
   const saved = JSON.parse(raw ?? 'null');
@@ -13,8 +25,8 @@ export function readSnowmen(raw: string | null): { items: Snowman[]; legacy: boo
   for (const value of source) {
     if (!value || typeof value !== 'object' || !('id' in value) || !('x' in value)) continue;
     const id = winterFigures.find(figure => figure.id === value.id)?.id;
-    if (!id || typeof value.x !== 'number' || !Number.isFinite(value.x) || items.some(item => item.id === id)) continue;
-    items.push({ id, x: Math.max(0, Math.min(1, value.x)) });
+    if (!id || typeof value.x !== 'number' || !Number.isFinite(value.x)) continue;
+    items.push(newSnowman(id, Math.max(0, Math.min(1, value.x))));
   }
   return { items, legacy };
 }
