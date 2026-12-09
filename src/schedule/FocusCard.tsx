@@ -78,11 +78,11 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
   // Оформление из магазина (src/cardskin) — только у неидущей пары и не у экзамена, как на сайте
   const worn = useCardSkinShown();
   const streakOn = !!useStreak();
-  // Оформление — у любой неидущей пары: и у «Сегодня · I пара», и у перемены (они залиты акцентом, но не идут): 9 дек 2026,
-  // жалоба владельца «в карточке ничего не изменилось» — утром и на перемене кнопки-палитры не было вовсе.
-  const isLive = focus.kind === 'live';
-  const brush = !isLive && !exam && (skinProp != null || (streakOn && !still));
-  const skinId = !isLive && !exam ? (skinProp ?? worn) : 'none';
+  // Оформление — у карточки в любом состоянии, кроме экзамена: утром, на перемене и у ИДУЩЕЙ пары тоже (9 дек 2026,
+  // владелец: студенты видели оформление утром, а с началом пары оно пропадало — «не исправилось»). Надетое заменяет
+  // заливку акцентом; точка «идёт» и полоска времени остаются — цветом оформления.
+  const brush = !exam && (skinProp != null || (streakOn && !still));
+  const skinId = !exam ? (skinProp ?? worn) : 'none';
   const skin = skinId !== 'none' ? skinId : null;
   const look = filled && !skin;   // залита акцентом — только если не надето оформление
   const ink = skin ? skinInk(skin, k) : null;
@@ -184,7 +184,7 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
             borderRadius: RADIUS.pill, paddingHorizontal: 10, paddingVertical: 4,
           }}
         >
-          {look && <PillDot color={k.onAccent} pulse={focus.kind === 'live' && !still} />}
+          {filled && <PillDot color={look ? k.onAccent : ink ? ink.pillText : k.onAccentSoft} pulse={focus.kind === 'live' && !still} />}
           <Txt t="captionStrong" color={look ? k.onAccent : ex ? k.typeExamText : ink ? ink.pillText : k.onAccentSoft}>
             {pill}
           </Txt>
@@ -235,8 +235,8 @@ function FocusCard({ focus, k, onPress, onExpire, stillAt, exam = null, skin: sk
 
       {/* 5. Прогресс — только в живых состояниях, во всю ширину */}
       {progress != null && !wave && (
-        <View style={{ height: 4, marginTop: 14, marginHorizontal: -16, backgroundColor: k.accentChip }}>
-          <View style={{ height: 4, width: `${progress * 100}%`, backgroundColor: k.onAccent }} />
+        <View style={{ height: 4, marginTop: 14, marginHorizontal: -16, backgroundColor: ink ? ink.pill : k.accentChip }}>
+          <View style={{ height: 4, width: `${progress * 100}%`, backgroundColor: ink ? ink.fg : k.onAccent }} />
         </View>
       )}
     </Pressable>
